@@ -1529,7 +1529,7 @@ textarea.fi-ta{resize:none;min-height:44px;line-height:1.35;font-family:inherit;
 
   </div>
 
-  <div style="margin-top:auto;padding:16px 24px 32px;text-align:center;font-size:11px;color:#d1d5db">FieldBid · Green Idea Insulation<br><span id="fbBuild" style="font-size:10px;color:#9ca3af">build v20261126-1200</span></div>
+  <div style="margin-top:auto;padding:16px 24px 32px;text-align:center;font-size:11px;color:#d1d5db">FieldBid · Green Idea Insulation<br><span id="fbBuild" style="font-size:10px;color:#9ca3af">build v20261130-1200</span></div>
 </div>
 
 <div id="field-app">
@@ -12321,14 +12321,24 @@ function openEstimateEmail(bytes, fname, pid, kind){
   function _smsBody(url){ return 'Hi'+(first?' '+first:'')+', here is your '+co+' estimate'+(addr?' for '+addr:'')+': '+url+' — you can review every item, download the PDF and approve it online. Thank you!'; }
   var _sig=_lkOK||!!_isComb;   // ask for the signature (default on)
   var _cPids=_isComb?(window._etInfo.pids||[]):[];
+  if(_isComb) _how='both';   // several estimates: Link / PDF / Both like one estimate; default = links + the combined PDF (as before)
+  function _combList(urls){ var P=loadProjs(), out=[]; for(var i=0;i<_cPids.length;i++){ var pj=null; for(var j=0;j<P.length;j++) if(P[j].id===_cPids[i]){ pj=P[j]; break; } out.push((pj?pj.name:'Estimate')+': '+urls[i]); } return out; }
+  function _combTxt(urls){ return (_sig?'\n\nTo approve, open each link, review the items and tap "Approve & sign" (each estimate is signed on its own — you can download its PDF there too):\n':'\n\nYou can review each estimate online and download its PDF there:\n')+_combList(urls).join('\n'); }
+  // links only: the message lists the estimates and their links (no attachment)
+  function _combLkBody(urls){ return 'Hi'+(first?' '+first:'')+',\n\nYour '+_cPids.length+' insulation estimates'+(addr?' for '+addr:'')+' are ready:\n\n'+((window._etInfo&&window._etInfo.lines)||[]).join('\n')+_combTxt(urls)+'\n\nThank you,\n'+co+(contact?'\n'+contact:''); }
+  // links + PDF: the links go before "Thank you" (they used to land after the signature)
+  function _combIns(t,urls){ var x=_combTxt(urls); return /\n\nThank you/.test(t)?String(t).replace(/\n\nThank you/,x+'\n\nThank you'):t+x; }
+  // the PDF on each estimate's page: its own estimate, shown the way the page shows it
+  function _combPdf(id){ try{ var r=window.generateEstimatePDF(id,!_prices,{returnBytes:true}); if(r&&r.bytes) return {bytes:r.bytes,name:r.filename}; }catch(e){} return {bytes:null,name:''}; }
   function _combLinks(urls){ var P=loadProjs(), out=[]; for(var i=0;i<_cPids.length;i++){ var pj=null; for(var j=0;j<P.length;j++) if(P[j].id===_cPids[i]){ pj=P[j]; break; } var tot=pj?(window._etInfo.lines[i]||pj.name):_cPids[i]; out.push((pj?pj.name:'Estimate')+': '+urls[i]); } return '\n\nTo approve, open each link, review the items and tap "Approve & sign" (each estimate is signed on its own — you can download its PDF there too):\n'+out.join('\n'); }
   function _lkBody(url){ return 'Hi'+(first?' '+first:'')+',\n\nYour estimate'+(addr?' for '+addr:'')+' is ready:\n'+url+'\n\n'+(_sig?'To approve it, open the link, review the items and tap "Approve & sign" — it takes a minute and you can download the PDF there too.':'You can review every item, download the PDF and approve it online.')+'\n\nThank you,\n'+co+(contact?'\n'+contact:''); }
-  function _subj(){ return 'Your insulation estimate'+(addr?' — '+addr:'')+(_sig?' · please review and sign':''); }
+  function _subj(){ if(_isComb) return 'Your insulation estimates'+(addr?' — '+addr:'')+(_sig?' · please review and sign':''); return 'Your insulation estimate'+(addr?' — '+addr:'')+(_sig?' · please review and sign':''); }
   // "Measurements from plans" note: estimates only (not invoices or signed copies); for several estimates, if any of them has it
   var _pn=false; try{ if(!_isInv&&!_isSigned){ if(_isComb){ var _PL=loadProjs(); for(var _c=0;_c<_cPids.length;_c++){ for(var _d=0;_d<_PL.length;_d++){ if(_PL[_d].id===_cPids[_c]&&_planNoteOn(_PL[_d])) _pn=true; } } } else _pn=_planNoteOn(p); } }catch(_pe){}
   function _pnAdd(t){ return _pn?String(t).replace(/\n\nThank you/,'\n\n'+PLAN_NOTE+'\n\nThank you'):t; }
   body=_pnAdd(body);
   var _lkB0=_lkBody; _lkBody=function(u){ return _pnAdd(_lkB0(u)); };
+  var _cLk0=_combLkBody; _combLkBody=function(u){ return _pnAdd(_cLk0(u)); };
   var _smsB0=_smsBody; _smsBody=function(u){ return _smsB0(u)+(_pn?' Measurements are from the plans and will be verified on site.':''); };
   if(_lkOK) subject=_subj();
   var ov=document.getElementById('emailEstOverlay');
@@ -12348,18 +12358,18 @@ function openEstimateEmail(bytes, fname, pid, kind){
   var _tip0=(document.getElementById('emTip')||{}).innerHTML||'', _go0=(document.getElementById('emGo')||{}).innerHTML||'';
   function drawHow(){
     var hw=document.getElementById('emHow'); if(!hw) return;
-    if(_isComb&&!_lkOK){ hw.innerHTML='<button type="button" class="emh sig'+(_sig?' on':'')+'" data-sig="1"><b>'+(_sig?'☑':'☐')+' ✍️ Request signature</b><small>'+(_sig?'One link per estimate in the message — each can be approved and signed on its own · the combined PDF stays attached':'No signature request · only the combined PDF')+'</small></button>'; return; }
+    var _C=!!_isComb, _who=esc(first||'the client');
     hw.innerHTML='<div class="emh-k">How to send</div>'+
-      '<button type="button" class="emh'+(_how==='link'?' on':'')+'" data-how="link"><b>🔗 Link to the estimate <i>RECOMMENDED</i></b><small>You\'ll know when '+esc(first||'the client')+' opens it · download PDF and approve online</small></button>'+
+      '<button type="button" class="emh'+(_how==='link'?' on':'')+'" data-how="link"><b>'+(_C?'🔗 Links to the estimates':'🔗 Link to the estimate <i>RECOMMENDED</i>')+'</b><small>'+(_C?'One link per estimate · you\'ll know when '+_who+' opens each · each is approved on its own':'You\'ll know when '+_who+' opens it · download PDF and approve online')+'</small></button>'+
       (_how==='link'||_how==='both'?'<div class="emh-sub"><div class="emh-k">What '+esc(first||'the client')+' sees on the page</div><div class="emh-seg"><button type="button" data-pr="1" class="'+(_prices?'on':'')+'">📋 Price per item</button><button type="button" data-pr="0" class="'+(!_prices?'on':'')+'">💰 Total only</button></div></div>':'')+
-      '<button type="button" class="emh'+(_how==='pdf'?' on':'')+'" data-how="pdf"><b>📎 PDF attached</b><small>Like before · no way to know if it was opened</small></button>'+
-      '<button type="button" class="emh'+(_how==='both'?' on':'')+'" data-how="both"><b>🔗 + 📎 Both</b><small>Link in the message and the PDF attached</small></button>'+
-      '<button type="button" class="emh sig'+(_sig?' on':'')+'" data-sig="1"><b>'+(_sig?'☑':'☐')+' ✍️ Request signature</b><small>'+(_sig?'The message asks '+esc(first||'the client')+' to review and sign on the page'+(_how==='pdf'?' · a link is added next to the PDF':''):'No signature request in the message')+'</small></button>';
+      '<button type="button" class="emh'+(_how==='pdf'?' on':'')+'" data-how="pdf"><b>📎 PDF attached</b><small>'+(_C?'The combined PDF only':'Like before')+' · no way to know if it was opened</small></button>'+
+      '<button type="button" class="emh'+(_how==='both'?' on':'')+'" data-how="both"><b>🔗 + 📎 Both</b><small>'+(_C?'Links in the message and the combined PDF attached':'Link in the message and the PDF attached')+'</small></button>'+
+      '<button type="button" class="emh sig'+(_sig?' on':'')+'" data-sig="1"><b>'+(_sig?'☑':'☐')+' ✍️ Request signature</b><small>'+(_sig?'The message asks '+_who+' to review and sign '+(_C?'each estimate on its page':'on the page')+(_how==='pdf'?(_C?' · links are added next to the PDF':' · a link is added next to the PDF'):''):'No signature request in the message')+'</small></button>';
     var fr=document.getElementById('emFileRow'); if(fr) fr.style.display=(_how==='link')?'none':'';
     var tp=document.getElementById('emTip'), gb=document.getElementById('emGo');
     subject=_subj(); var sr=document.querySelector('#emailEstOverlay .em-row:nth-child(2) .em-v'); if(sr) sr.textContent=subject;
     if(tp) tp.innerHTML=(_how==='link')?'Your email app opens with the message and the link ready'+(to?' — the client email is filled in.':'. Type the client email in <b>To</b>.'):_tip0;
-    if(gb) gb.innerHTML=(_how==='link')?'📧 Open email with the link':(_how==='both'?'📧 Open email with link + PDF':_go0);
+    if(gb) gb.innerHTML=(_how==='link')?(_C?'📧 Open email with the links':'📧 Open email with the link'):(_how==='both'?(_C?'📧 Open email with links + PDF':'📧 Open email with link + PDF'):_go0);
   }
   var _hw=document.getElementById('emHow'); if(_hw){ _hw.addEventListener('click',function(e){ var sg=e.target.closest('[data-sig]'), b=e.target.closest('[data-how]'), r=e.target.closest('[data-pr]'); if(sg){ _sig=!_sig; drawHow(); } else if(b){ _how=b.getAttribute('data-how'); drawHow(); } else if(r){ _prices=r.getAttribute('data-pr')==='1'; drawHow(); } }); drawHow(); }
   function _lkPdf(){ // the PDF on the page follows the page choice
@@ -12383,10 +12393,13 @@ function openEstimateEmail(bytes, fname, pid, kind){
   document.getElementById('emDl').addEventListener('click',function(){ _downloadBlob(new Blob([bytes],{type:'application/pdf'}),fname); toast('📄 Estimate downloaded'); close(); });
   var _cp=document.getElementById('emCopyPh'); if(_cp) _cp.addEventListener('click',function(){ try{ navigator.clipboard.writeText(_phone).then(function(){ toast('📋 Phone copied — paste it in Messages'); },function(){ toast(_phone); }); }catch(e){ toast(_phone); } });
   document.getElementById('emGo').addEventListener('click',function(ev){
-    if(_isComb&&_sig&&_cPids.length&&!this._lkDone){
-      var selfC=this, urls=[], k=0, pricesC=!window._emTotalOnly; selfC.disabled=true;
-      (function next(){ if(k>=_cPids.length){ selfC.disabled=false; body+=_combLinks(urls); selfC._lkDone=true; selfC.click(); selfC._lkDone=false; return; }
-        window._lkMake(_cPids[k],pricesC,bytes,fname,function(url){ urls.push(url); k++; next(); }); })();
+    if(_isComb&&_cPids.length&&(_how!=='pdf'||_sig)&&!this._lkDone){
+      var selfC=this, urls=[], k=0; selfC.disabled=true;
+      (function next(){ if(k>=_cPids.length){ selfC.disabled=false;
+          if(_how==='link'){ body=_combLkBody(urls); close(); location.href='mailto:'+encodeURIComponent(to)+'?subject='+encodeURIComponent(subject)+'&body='+encodeURIComponent(body); setTimeout(askSent,900); return; }
+          body=_combIns(body,urls); selfC._lkDone=true; selfC.click(); selfC._lkDone=false; return; }
+        var pf=_combPdf(_cPids[k]);
+        window._lkMake(_cPids[k],_prices,pf.bytes,pf.name,function(url){ urls.push(url); k++; next(); }); })();
       return;
     }
     if(_lkOK&&(_how==='link'||_how==='both'||(_how==='pdf'&&_sig))&&!this._lkDone){
