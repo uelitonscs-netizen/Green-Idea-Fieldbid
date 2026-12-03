@@ -1118,6 +1118,8 @@ body.n5-bar #est-app .page{padding-bottom:170px;}
 .jc-inv.closed{background:var(--n-surface2,#1b2520)!important;color:var(--n-muted,#8b98a5)!important;border-color:var(--n-border,#2a3340)!important;}
 
 .nh-bk{display:flex;justify-content:space-between;align-items:center;gap:8px;width:calc(100% - 40px);margin:12px 20px 0;padding:12px 14px;border-radius:14px;border:1px solid var(--n-border);background:var(--n-amber-soft,#fbf1df);color:var(--n-text);font-size:13.5px;font-family:var(--n-font-m);text-align:left;}
+.nh-bk.nh-full{border-color:#f87171;background:rgba(248,113,113,.12);color:#f87171;}
+.nh-bk.nh-full span{color:#f87171;font-weight:700;}
 .nh-bk span{color:var(--n-muted);font-size:12px;white-space:nowrap;}
 
 .bk-ph{font-size:13px;font-weight:700;border-radius:12px;padding:10px 12px;margin:0 0 10px;background:var(--n-surface2,#1b2520);color:var(--n-muted,#8b98a5);}
@@ -1529,7 +1531,7 @@ textarea.fi-ta{resize:none;min-height:44px;line-height:1.35;font-family:inherit;
 
   </div>
 
-  <div style="margin-top:auto;padding:16px 24px 32px;text-align:center;font-size:11px;color:#d1d5db">FieldBid · Green Idea Insulation<br><span id="fbBuild" style="font-size:10px;color:#9ca3af">build v20261130-1200</span></div>
+  <div style="margin-top:auto;padding:16px 24px 32px;text-align:center;font-size:11px;color:#d1d5db">FieldBid · Green Idea Insulation<br><span id="fbBuild" style="font-size:10px;color:#9ca3af">build v20261203-1000</span></div>
 </div>
 
 <div id="field-app">
@@ -3650,7 +3652,16 @@ function fbBackups(){
     '<button type="button" class="nvm-i" id="bkDrive"><span class="nvm-ic">☁️</span><span><b>Save to Google Drive</b><small>opens Share → tap Drive → Save</small></span></button>'+
     '<button type="button" class="nvm-i" id="bkDl"><span class="nvm-ic">⬇️</span><span><b>Download backup</b><small>file to this phone · last: '+(dl===null?'never':(dl===0?'today':dl+' day'+(dl!==1?'s':'')+' ago'))+'</small></span></button>'+
     '<button type="button" class="nvm-i" id="bkFile"><span class="nvm-ic">📂</span><span><b>Restore from a file</b><small>FieldBid or WorkLog backup</small></span></button></div></div>');
-  document.getElementById('bkNow').onclick=function(){ fbBkSaveNow().then(function(){ _bkToast('💾 Copy saved'); fbBackups(); }); };
+  document.getElementById('bkNow').onclick=function(){
+    var b=this, lab=b.querySelector('b'), day=_bkDay(new Date()), done=false; if(b.disabled) return; b.disabled=true; if(lab) lab.textContent='Saving…';
+    function back(){ b.disabled=false; if(lab) lab.textContent='Save a copy now'; }
+    // the cloud can stay silent (signal lost, connection stuck): after 15 s say so instead of waiting without a word
+    var tm=setTimeout(function(){ if(done) return; done=true; back(); alert('⚠️ The cloud did not answer.\n\nYour data is safe on this phone. Close FieldBid completely, open it again and try once more.\nFor an extra copy now: Save to Google Drive.'); },15000);
+    fbBkSaveNow().then(function(){ if(done) return; done=true; clearTimeout(tm); back();
+      var ok=false; try{ ok=localStorage.getItem('fb6_lastSnap')===day; }catch(e){}   // set only when the cloud really saved it
+      if(ok){ _bkToast('💾 Copy saved'); fbBackups(); } else alert('⚠️ The copy was not saved in the cloud.\n\nYour data is safe on this phone. Close FieldBid, open it again and try once more.'); })
+    .catch(function(e){ if(done) return; done=true; clearTimeout(tm); back(); alert('⚠️ Not saved: '+((e&&e.message)||'error')+'\nYour data is safe on this phone.'); });
+  };
   document.getElementById('bkDl').onclick=fbBkDownload;
   ov.addEventListener('click',function(e){ var d=e.target.closest('.bk-dd'); if(!d) return; var L=document.getElementById(d.getAttribute('data-dd')); if(!L) return; var open=L.classList.toggle('open'); d.classList.toggle('open',open); });
   document.getElementById('bkDrive').onclick=fbBkDrive;
@@ -8595,6 +8606,9 @@ function renderNHome(){
   var _sg=''; try{ var _all2=loadProjs(), _now2=Date.now(); for(var _q2=0;_q2<_all2.length;_q2++){ var _s=_all2[_q2].signed; if(_s&&_s.via==='link'&&!_s.seenAt){ var _st2=Date.parse(_s.date||''); if(_st2&&_now2-_st2<14*86400000) _sg+='<button type="button" class="nh-open nh-sgd" data-sg="'+esc(_all2[_q2].id)+'">✍️ <b>'+esc(_all2[_q2].name)+'</b> signed your estimate · $'+Number(_s.total||0).toLocaleString('en-US')+' · '+esc(_s.dateUS||'')+'</button>'; } } }catch(e){}
   if(_sg&&window.Notification&&Notification.permission==='default') _sg+='<button type="button" class="nh-open nh-ntf" id="nhNtf">🔔 Turn on notifications on this phone — FieldBid tells you when a client signs</button>';
   h+=(tiles?'<div class="nh-tiles">'+tiles+'</div>':((_op||_sg)?'':'<div class="nh-ok">✓ Nothing pending today</div>'))+_sg+_op;
+  // Phone storage of the app (~5 MB that Chrome gives each site): warn from 85 %, before saves start failing
+  try{ var _sp=window._stPctCache; if(!_sp||Date.now()-_sp.at>30000){ var _rg=window.__lsGet||function(k){ return localStorage.getItem(k); }, _u=0; for(var _i=0;_i<localStorage.length;_i++){ var _k=localStorage.key(_i); _u+=_k.length+String(_rg(_k)||'').length; } _sp=window._stPctCache={at:Date.now(),pct:Math.min(100,Math.round(_u/_ST_CAP*100))}; }
+    if(_sp.pct>=85) h+='<button type="button" class="nh-bk nh-full" id="nhFull">📱 <b>Phone storage '+_sp.pct+'% full</b><span>'+(_sp.pct>=95?'saving may fail · ':'')+'Free up space ›</span></button>'; }catch(_se){}
   var _ld=null; try{ _ld=localStorage.getItem('fb6_lastDownload'); }catch(e){}
   var _dd=_ld?Math.floor((Date.now()-Date.parse(_ld))/86400000):null;
   if(_dd===null||_dd>=7) h+='<button type="button" class="nh-bk" id="nhBk">☁️ <b>Back up to Google Drive</b><span>last: '+(_dd===null?'never':_dd+' days ago')+' ›</span></button>';
@@ -8617,6 +8631,7 @@ function renderNHome(){
   h+='</div><div class="nh-sec"><span>Documents</span></div><div class="nh-docs"><button type="button" class="nh-m" data-hb="btnBrochures"><div>📄</div>Brochures</button><button type="button" class="nh-m" data-hb="btnDatasheets"><div>📋</div>Data sheets</button><button type="button" class="nh-m" data-hb="btnContracts"><div>✍️</div>Contract</button></div><div style="height:24px"></div>';
   box.innerHTML=h;
   var sy=document.getElementById('nhSync'); if(sy&&(!u||u.isAnonymous)) sy.onclick=function(){ window._fbLoginLater=false; try{ fbLoginShow(!!u); }catch(e){} };
+  var _nf2=document.getElementById('nhFull'); if(_nf2) _nf2.onclick=function(){ window._stPctCache=null; if(window.fbBackups) window.fbBackups(); };
   var _bkb=document.getElementById('nhBk'); if(_bkb) _bkb.onclick=function(){ if(window.fbBkDrive) window.fbBkDrive(); else if(window.fbBkDownload) window.fbBkDownload(); };
   document.getElementById('nhNewT').onclick=function(){ var b=document.getElementById('btnField'); if(b) b.click(); nvMark(); };
   document.getElementById('nhNewE').onclick=function(){ nvGo('est'); var b=document.getElementById('newEstBtn'); if(b) b.click(); };
