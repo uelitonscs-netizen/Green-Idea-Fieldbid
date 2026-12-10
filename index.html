@@ -1560,7 +1560,7 @@ textarea.fi-ta{resize:none;min-height:44px;line-height:1.35;font-family:inherit;
 
   </div>
 
-  <div style="margin-top:auto;padding:16px 24px 32px;text-align:center;font-size:11px;color:#d1d5db">FieldBid · Green Idea Insulation<br><span id="fbBuild" style="font-size:10px;color:#9ca3af">build v20261210-1600</span></div>
+  <div style="margin-top:auto;padding:16px 24px 32px;text-align:center;font-size:11px;color:#d1d5db">FieldBid · Green Idea Insulation<br><span id="fbBuild" style="font-size:10px;color:#9ca3af">build v20261210-1700</span></div>
 </div>
 
 <div id="field-app">
@@ -4714,7 +4714,7 @@ function fbCoiRequest(c,job,onDone){
   var addrChips=[];
   var jobChips=[]; for(var j=0;j<sites.length;j++) jobChips.push({l:'📍 '+sites[j],v:sites[j]});
   ov.innerHTML='<div class="modal cl-m"><div class="mhandle"></div><div class="mtitle">📄 Proof of insurance (COI)</div>'+
-    '<div class="tk-sub" style="padding:0 16px 8px">An email to your insurance agent asking for proof of insurance for this client.</div><div class="coi-f">'+
+    '<div class="tk-sub" style="padding:0 16px 8px">An email to your insurance agent asking for proof of insurance (General Liability and Workers\' Compensation) for this client.</div><div class="coi-f">'+
     '<div class="coi-h">Your insurance agent</div>'+
     '<label>Agent name<input id="coiAgName" value="'+esc(A.agentName||'')+'" placeholder="e.g. Mary — ABC Insurance"></label>'+
     '<label>Agent email<input id="coiAgEmail" type="email" value="'+esc(A.agentEmail||'')+'" placeholder="agent@insurance.com"></label>'+
@@ -4734,7 +4734,7 @@ function fbCoiRequest(c,job,onDone){
   function chk(id){ return !!(document.getElementById(id)||{}).checked; }
   function build(){ var ag=val('coiAgName'), first=ag.split(/[\s,—-]+/)[0]||'', holder=val('coiHolder'), addr=val('coiAddr'), to=val('coiTo'), jb=val('coiJob'), notes=val('coiNotes');
     var _cf=(typeof cfg!=='undefined'&&cfg)?cfg:{}, co=_cf.company||'Green Idea Insulation', me=_cf.mySigName||_cf.contact||'';
-    var body='Hi'+(first?' '+first:'')+',\n\nCould you please send a proof of insurance (Certificate of Insurance) for '+co+' with the following certificate holder:\n\n'+
+    var body='Hi'+(first?' '+first:'')+',\n\nCould you please send a proof of insurance (Certificate of Insurance) for '+co+' showing General Liability and Workers\' Compensation, with the following certificate holder:\n\n'+
       'Certificate holder: '+holder+'\n'+(addr?'Address: '+addr+'\n':'')+(jb?'Job address: '+jb+'\n':'')+
       (notes?'\nNotes: '+notes+'\n':'')+
       '\n'+(to?'Please email the certificate to '+to+' and copy me.':'Please email the certificate to me.')+'\n\nThank you,\n'+(me?me+'\n':'')+co;
