@@ -1342,6 +1342,7 @@ textarea.fi-ta{resize:none;min-height:44px;line-height:1.35;font-family:inherit;
 .clv-coi>span{font-size:22px;} .clv-coi div{flex:1;} .clv-coi b{display:block;font-size:15px;} .clv-coi small{display:block;font-size:12px;color:var(--n-muted);margin-top:2px;} .clv-coi em{font-style:normal;font-size:20px;color:var(--n-muted);}
 .coi-f{padding:0 16px;display:flex;flex-direction:column;gap:8px;} .coi-f label{display:flex;flex-direction:column;gap:4px;font-size:12.5px;font-weight:700;color:var(--n-muted);}
 .coi-f input:not([type=checkbox]),.coi-f textarea{padding:11px 12px;border-radius:10px;border:1px solid var(--n-border);background:var(--n-surface2);color:var(--n-text);font-size:15px;font-family:inherit;}
+.coi-wa{border-color:#25d366!important;color:#25d366!important;font-weight:800;}
 .coi-warn{font-size:12.5px;color:#d29922;background:rgba(210,153,34,.10);border:1px solid rgba(210,153,34,.4);border-radius:10px;padding:8px 10px;margin-top:-2px;}
 .coi-h{font-size:14px;font-weight:800;color:var(--n-text);margin-top:8px;} .coi-ck{flex-direction:row!important;align-items:center;gap:10px!important;font-size:15px!important;color:var(--n-text)!important;font-weight:600!important;}
 .coi-ck input{width:20px;height:20px;} .coi-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:-2px;} .coi-chip{border:1px solid var(--n-border);background:var(--n-surface2);color:var(--n-text);border-radius:16px;padding:6px 10px;font-size:12.5px;font-family:inherit;cursor:pointer;} .clv-top{display:flex;align-items:center;gap:6px;padding:12px 10px 10px;border-bottom:1px solid var(--n-border);position:sticky;top:0;background:inherit;z-index:2;}
@@ -1560,7 +1561,7 @@ textarea.fi-ta{resize:none;min-height:44px;line-height:1.35;font-family:inherit;
 
   </div>
 
-  <div style="margin-top:auto;padding:16px 24px 32px;text-align:center;font-size:11px;color:#d1d5db">FieldBid · Green Idea Insulation<br><span id="fbBuild" style="font-size:10px;color:#9ca3af">build v20261210-1700</span></div>
+  <div style="margin-top:auto;padding:16px 24px 32px;text-align:center;font-size:11px;color:#d1d5db">FieldBid · Green Idea Insulation<br><span id="fbBuild" style="font-size:10px;color:#9ca3af">build v20261210-1900</span></div>
 </div>
 
 <div id="field-app">
@@ -4664,7 +4665,7 @@ function fbClientView(c,onBack){
     var off=String(c.office||'').trim();
     if(editOff) h+='<div class="clv-row clv-offed"><div><div class="clv-k">Company address</div><input id="clvOffIn" class="clv-in" value="'+esc(off)+'" placeholder="Street, city, state"><div class="clv-offb"><button type="button" class="sig-sec" id="clvOffCancel">Cancel</button><button type="button" class="sig-go" id="clvOffSave">Save</button></div></div></div>';
     else h+='<div class="clv-row"><div><div class="clv-k">Company address</div><div class="clv-v">'+(off?esc(off):'<span class="clv-none">— add the company address</span>')+'</div></div>'+(off?'<a class="clv-act" href="https://maps.google.com/?q='+encodeURIComponent(off)+'" target="_blank" rel="noopener" aria-label="Map">🗺️</a>':'')+'<button type="button" class="clv-act" id="clvOffEdit" aria-label="Edit company address">✏️</button></div>';
-    h+='<button type="button" class="clv-coi" id="clvCoi"><span>📄</span><div><b>Request proof of insurance (COI)</b><small>'+(c.coiAt?'Last requested '+esc(_clDateUS(_clDate(c.coiAt)))+' · ':'')+'email to your insurance agent, ready to send</small></div><em>›</em></button>';
+    h+='<button type="button" class="clv-coi" id="clvCoi"><span>📄</span><div><b>Request proof of insurance (COI)</b><small>'+(c.coiAt?'Last requested '+esc(_clDateUS(_clDate(c.coiAt)))+' · ':'')+'email or WhatsApp to your insurance agent, ready to send</small></div><em>›</em></button>';
     h+='<div class="clv-h">Customer Snapshot</div><div class="clv-grid">'+
       '<div class="clv-box"><b>'+money(S.invoiced)+'</b><span>Total invoiced</span></div><div class="clv-box"><b class="'+(S.unpaid>0.005?'due':'')+'">'+money(S.unpaid)+'</b><span>Total unpaid invoices</span></div>'+
       '<div class="clv-box"><b>'+_clDateUS(S.lastInv)+'</b><span>Last invoice sent</span></div><div class="clv-box"><b>'+_clDateUS(S.lastPay)+'</b><span>Last payment received</span></div></div>';
@@ -4707,24 +4708,23 @@ window.fbClientView=fbClientView;
 function _clFindByName(nm){ var B=_clBook(), k=_clNorm(nm); for(var i=0;i<B.length;i++){ if(_clNorm(B[i].name)===k||(B[i].aliases||[]).indexOf(k)>=0) return B[i]; } return null; }
 function fbCoiRequest(c,job,onDone){
   c=c||{name:'',jobs:[]}; var A=(typeof cfg!=='undefined'&&cfg&&cfg.coi)||{};
-  var sites=_clSites(c), jobAddr=job?String(job.address||((job.quoteInfo||{}).address)||''):(sites[0]||'');
+  var sites=_clSites(c);
   var holderAddr=String(c.office||'').trim();   // always the client's OFFICE address; job sites go only in "Job address"
   var ov=_clOv('coiOv');
   function chips(list,target){ return list.length?'<div class="coi-chips">'+list.map(function(x){ return '<button type="button" class="coi-chip" data-t="'+target+'" data-v="'+esc(x.v)+'">'+esc(x.l)+'</button>'; }).join('')+'</div>':''; }
   var addrChips=[];
-  var jobChips=[]; for(var j=0;j<sites.length;j++) jobChips.push({l:'📍 '+sites[j],v:sites[j]});
   ov.innerHTML='<div class="modal cl-m"><div class="mhandle"></div><div class="mtitle">📄 Proof of insurance (COI)</div>'+
-    '<div class="tk-sub" style="padding:0 16px 8px">An email to your insurance agent asking for proof of insurance (General Liability and Workers\' Compensation) for this client.</div><div class="coi-f">'+
+    '<div class="tk-sub" style="padding:0 16px 8px">A message to your insurance agent (email or WhatsApp) asking for proof of insurance (General Liability and Workers\' Compensation) for this client.</div><div class="coi-f">'+
     '<div class="coi-h">Your insurance agent</div>'+
     '<label>Agent name<input id="coiAgName" value="'+esc(A.agentName||'')+'" placeholder="e.g. Mary — ABC Insurance"></label>'+
     '<label>Agent email<input id="coiAgEmail" type="email" value="'+esc(A.agentEmail||'')+'" placeholder="agent@insurance.com"></label>'+
+    '<label>Agent WhatsApp <small>(for “Send by WhatsApp”)</small><input id="coiAgPhone" type="tel" value="'+esc(A.agentPhone||'')+'" placeholder="e.g. 617-555-0123"></label>'+
     '<div class="coi-h">Certificate holder</div>'+
     '<label>Name<input id="coiHolder" value="'+esc(c.name||'')+'"></label>'+
     '<label>Office address<input id="coiAddr" value="'+esc(holderAddr)+'" placeholder="Client office address"></label>'+(holderAddr?'':'<div class="coi-warn" id="coiWarn">🏢 No office address yet for this client — type it here and it is saved as the client\'s office.</div>')+
     '<label>Send the certificate to (email)<input id="coiTo" type="email" value="'+esc(c.email||'')+'" placeholder="client@company.com"></label>'+
-    '<label>Job address <small>(optional)</small><input id="coiJob" value="'+esc(jobAddr)+'" placeholder="Where the work is"></label>'+chips(jobChips,'coiJob')+
     '<label>Notes for the agent <small>(optional)</small><textarea id="coiNotes" rows="2" placeholder="e.g. the GC needs it before Monday"></textarea></label></div>'+
-    '<div style="padding:10px 16px 0;display:flex;flex-direction:column;gap:8px"><button type="button" class="sig-go" id="coiGo">📧 Open email to the agent</button><button type="button" class="sig-sec" id="coiCopy">📋 Copy the text</button><button type="button" class="js-cancel" id="coiClose">Cancel</button></div></div>';
+    '<div style="padding:10px 16px 0;display:flex;flex-direction:column;gap:8px"><button type="button" class="sig-go" id="coiGo">📧 Open email to the agent</button><button type="button" class="sig-sec coi-wa" id="coiWa">💬 Send by WhatsApp</button><button type="button" class="sig-sec" id="coiCopy">📋 Copy the text</button><button type="button" class="js-cancel" id="coiClose">Cancel</button></div></div>';
   ov.classList.add('on'); ov.style.display='flex';
   function close(){ ov.classList.remove('on'); ov.style.display='none'; }
   document.getElementById('coiClose').onclick=close;
@@ -4732,20 +4732,24 @@ function fbCoiRequest(c,job,onDone){
   var cs=ov.querySelectorAll('.coi-chip'); for(var k=0;k<cs.length;k++) cs[k].onclick=function(){ document.getElementById(this.getAttribute('data-t')).value=this.getAttribute('data-v'); };
   function val(id){ return String((document.getElementById(id)||{}).value||'').trim(); }
   function chk(id){ return !!(document.getElementById(id)||{}).checked; }
-  function build(){ var ag=val('coiAgName'), first=ag.split(/[\s,—-]+/)[0]||'', holder=val('coiHolder'), addr=val('coiAddr'), to=val('coiTo'), jb=val('coiJob'), notes=val('coiNotes');
+  function build(){ var ag=val('coiAgName'), first=ag.split(/[\s,—-]+/)[0]||'', holder=val('coiHolder'), addr=val('coiAddr'), to=val('coiTo'), notes=val('coiNotes');   // no job address: one proof per year covers all of this client's jobs
     var _cf=(typeof cfg!=='undefined'&&cfg)?cfg:{}, co=_cf.company||'Green Idea Insulation', me=_cf.mySigName||_cf.contact||'';
     var body='Hi'+(first?' '+first:'')+',\n\nCould you please send a proof of insurance (Certificate of Insurance) for '+co+' showing General Liability and Workers\' Compensation, with the following certificate holder:\n\n'+
-      'Certificate holder: '+holder+'\n'+(addr?'Address: '+addr+'\n':'')+(jb?'Job address: '+jb+'\n':'')+
+      'Certificate holder: '+holder+'\n'+(addr?'Address: '+addr+'\n':'')+
       (notes?'\nNotes: '+notes+'\n':'')+
       '\n'+(to?'Please email the certificate to '+to+' and copy me.':'Please email the certificate to me.')+'\n\nThank you,\n'+(me?me+'\n':'')+co;
-    return {agEmail:val('coiAgEmail'),subject:'Proof of insurance request — '+holder+(jb?' — '+jb:''),body:body}; }
-  function remember(){ try{ if(typeof cfg!=='undefined'&&cfg){ cfg.coi={agentName:val('coiAgName'),agentEmail:val('coiAgEmail')}; saveCfg(); } }catch(e){}
+    return {agEmail:val('coiAgEmail'),subject:'Proof of insurance request — '+holder,body:body}; }
+  function remember(){ try{ if(typeof cfg!=='undefined'&&cfg){ cfg.coi={agentName:val('coiAgName'),agentEmail:val('coiAgEmail'),agentPhone:val('coiAgPhone')}; saveCfg(); } }catch(e){}
     try{ var L=_clLoad(), f=null; for(var i=0;i<L.length;i++){ if(L[i].id===c.id||_clKey(L[i])===_clNorm(c.name)){ f=L[i]; break; } }
       if(!f&&c.name){ f={id:c.id||('c_'+Date.now().toString(36)),name:c.name,phone:c.phone||'',email:c.email||'',address:c.address||'',notes:''}; L.push(f); }
       if(f){ f.coiAt=new Date().toISOString(); if(val('coiAddr')) f.office=val('coiAddr'); if(!f.email&&val('coiTo')) f.email=val('coiTo'); _clSave(L); } }catch(e){} }
   document.getElementById('coiGo').onclick=function(){ if(!val('coiHolder')){ toast('Enter the certificate holder','err'); return; } if(!val('coiAddr')){ toast('Enter the client office address','err'); var a=document.getElementById('coiAddr'); if(a) a.focus(); return; } var m=build(); remember(); close();
     if(!m.agEmail) toast('No agent email — type it in the email app','err');
     location.href='mailto:'+encodeURIComponent(m.agEmail)+'?subject='+encodeURIComponent(m.subject)+'&body='+encodeURIComponent(m.body); if(onDone) setTimeout(onDone,600); };
+  // WhatsApp: same message (no subject line); opens the agent's chat, or lets you pick the chat when there is no number
+  document.getElementById('coiWa').onclick=function(){ if(!val('coiHolder')){ toast('Enter the certificate holder','err'); return; } if(!val('coiAddr')){ toast('Enter the client office address','err'); var a=document.getElementById('coiAddr'); if(a) a.focus(); return; }
+    var m=build(); remember(); var d=String(val('coiAgPhone')).replace(/\D/g,''); if(d.length===10) d='1'+d;
+    var url='https://wa.me/'+(d.length>=11?d:'')+'?text='+encodeURIComponent(m.body); close(); window.open(url,'_blank'); if(!d) toast('No agent WhatsApp number — pick the chat in WhatsApp'); if(onDone) setTimeout(onDone,600); };
   document.getElementById('coiCopy').onclick=function(){ var m=build(); remember(); var t='To: '+m.agEmail+'\nSubject: '+m.subject+'\n\n'+m.body;
     try{ navigator.clipboard.writeText(t).then(function(){ toast('📋 Copied — paste it in the email or a message'); },function(){ prompt('Copy this text:',t); }); }catch(e){ prompt('Copy this text:',t); } };
 }
