@@ -1365,6 +1365,7 @@ textarea.fi-ta{resize:none;min-height:44px;line-height:1.35;font-family:inherit;
 .clv-sw{flex:none;width:52px;height:30px;border-radius:15px;border:2px solid var(--n-muted);position:relative;} .clv-sw i{position:absolute;left:4px;top:3px;width:20px;height:20px;border-radius:50%;background:var(--n-muted);transition:left .15s;}
 .clv-sw.on{border-color:#3fb950;background:rgba(63,185,80,.18);} .clv-sw.on i{left:24px;background:#3fb950;}
 .clv-extra{margin:10px 18px 0;padding:12px 14px;border:1px solid var(--n-border);border-radius:14px;display:flex;flex-direction:column;gap:2px;} .clv-extra .clv-k{margin-top:8px;} .clv-extra .clv-k:first-child{margin-top:0;}
+.cl-m.cl-fix{height:94vh;overflow:hidden;} .cl-fix .cl-scroll{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;}
 .cl-m{max-height:94vh;overflow:auto;padding-bottom:22px;display:flex;flex-direction:column;} .cl-n{font-size:12px;font-weight:800;color:var(--n-muted);margin-left:8px;}
 .cl-top{display:flex;gap:8px;padding:0 16px 10px;} .cl-top .pj-search{flex:1;min-width:0;} .cl-new{flex:none;border:none;background:var(--n-green);color:#fff;border-radius:12px;padding:0 14px;font-weight:800;font-size:14px;font-family:var(--n-font-m);}
 .cl-list{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:8px;padding:0 16px;}
@@ -1561,7 +1562,7 @@ textarea.fi-ta{resize:none;min-height:44px;line-height:1.35;font-family:inherit;
 
   </div>
 
-  <div style="margin-top:auto;padding:16px 24px 32px;text-align:center;font-size:11px;color:#d1d5db">FieldBid · Green Idea Insulation<br><span id="fbBuild" style="font-size:10px;color:#9ca3af">build v20261210-1900</span></div>
+  <div style="margin-top:auto;padding:16px 24px 32px;text-align:center;font-size:11px;color:#d1d5db">FieldBid · Green Idea Insulation<br><span id="fbBuild" style="font-size:10px;color:#9ca3af">build v20261210-2000</span></div>
 </div>
 
 <div id="field-app">
@@ -4597,20 +4598,31 @@ function _clCard(c,pickMode){ var n=c.jobs?c.jobs.length:0;
   return '<button type="button" class="cl-card" data-cid="'+esc(c.id)+'"><b>'+esc(c.name)+'</b>'+(c.office?'<span>🏢 '+esc(c.office)+'</span>':'')+(c.address?'<span>📍 last job: '+esc(c.address)+(_clSites(c).length>1?' · '+_clSites(c).length+' sites':'')+'</span>':'')+'<span>'+(c.phone?'📞 '+esc(c.phone):'')+(c.phone&&c.email?' · ':'')+(c.email?'✉️ '+esc(c.email):'')+((!c.phone&&!c.email)?'<i>no phone or email yet</i>':'')+'</span>'+(pickMode?'':'<small>'+n+' job'+(n!==1?'s':'')+'</small>')+'</button>'; }
 // More → Clients
 function fbClients(){
-  var ov=_clOv('clOv'); ov.classList.add('on'); ov.style.display='flex';
-  function draw(q){ var B=_clBook(), h='', nq=_clNorm(q||''), n=0, _dp=nq?[]:_clDupPairs(B);
-    if(!nq) h+=_clDupHtml(B);
-    for(var i=0;i<B.length;i++){ var c=B[i]; if(nq&&(_clNorm(c.name)+' '+_clNorm(c.address)+' '+_clDigits(c.phone)+' '+_clNorm(c.email)).indexOf(nq)<0) continue; h+=_clCard(c,false); n++; }
-    ov.innerHTML='<div class="modal cl-m"><div class="mhandle"></div><div class="mtitle">👥 Clients <span class="cl-n">'+B.length+'</span></div>'+
-      '<div class="cl-top"><input id="clSearch" class="pj-search" type="search" placeholder="🔍 Search name, address, phone or email" value="'+esc(q||'')+'"><button type="button" class="cl-new" id="clNew">+ New</button></div>'+
-      '<div class="cl-list">'+(h||'<div class="tk-sub">No client found.</div>')+'</div>'+
-      '<div style="padding:8px 16px 0"><button type="button" class="js-cancel" id="clClose">Close</button></div></div>';
-    var sr=document.getElementById('clSearch'); sr.oninput=function(){ var v=this.value, pos=this.selectionStart; draw(v); var s2=document.getElementById('clSearch'); s2.focus(); try{ s2.setSelectionRange(pos,pos); }catch(e){} };
-    document.getElementById('clClose').onclick=function(){ ov.classList.remove('on'); ov.style.display='none'; };
-    document.getElementById('clNew').onclick=function(){ fbClientEdit(null,function(){ draw(document.getElementById('clSearch')?document.getElementById('clSearch').value:''); }); };
-    var _db=ov.querySelectorAll('[data-dup]'); for(var d=0;d<_db.length;d++){ _db[d].onclick=function(){ var pr=_dp[parseInt(this.getAttribute('data-dup'),10)]; if(!pr) return; if(this.getAttribute('data-act')==='nodup'){ var nd=_clNotDup(); nd[_clPairKey(pr[0],pr[1])]=1; try{ localStorage.setItem('fb6_clNotDup',JSON.stringify(nd)); }catch(e){} draw(''); return; } _clMergeAsk(pr[0],pr[1],function(){ draw(''); }); }; }
-    var cards=ov.querySelectorAll('.cl-card'); for(var k=0;k<cards.length;k++){ cards[k].onclick=function(){ var id=this.getAttribute('data-cid'), c=null, B2=_clBook(); for(var z=0;z<B2.length;z++) if(B2[z].id===id){ c=B2[z]; break; } if(c) fbClientView(c,function(){ draw(document.getElementById('clSearch')?document.getElementById('clSearch').value:''); }); }; } }
-  _clPull(function(){ draw(''); }); draw('');
+  // The sheet is built ONCE; typing and the cloud refresh only redraw the list. (Rebuilding the whole sheet on
+  // every letter moved the search field and the page, and the cloud refresh made the sheet look like it opened twice.)
+  var ov=_clOv('clOv'), _dp=[];
+  ov.innerHTML='<div class="modal cl-m cl-fix"><div class="mhandle"></div><div class="mtitle">👥 Clients <span class="cl-n" id="clCount"></span></div>'+
+    '<div class="cl-top"><input id="clSearch" class="pj-search" type="search" placeholder="🔍 Search name, address, phone or email" autocomplete="off"><button type="button" class="cl-new" id="clNew">+ New</button></div>'+
+    '<div class="cl-scroll" id="clScroll"><div id="clDupBox"></div><div class="cl-list" id="clList"></div></div>'+
+    '<div style="padding:8px 16px 0"><button type="button" class="js-cancel" id="clClose">Close</button></div></div>';
+  ov.classList.add('on'); ov.style.display='flex';
+  var sr=document.getElementById('clSearch');
+  function q(){ return sr?sr.value:''; }
+  function list(){ var B=_clBook(), nq=_clNorm(q()), h='';
+    _dp=nq?[]:_clDupPairs(B);
+    document.getElementById('clCount').textContent=B.length;
+    document.getElementById('clDupBox').innerHTML=nq?'':_clDupHtml(B);
+    for(var i=0;i<B.length;i++){ var c=B[i]; if(nq&&(_clNorm(c.name)+' '+_clNorm(c.address)+' '+_clDigits(c.phone)+' '+_clNorm(c.email)).indexOf(nq)<0) continue; h+=_clCard(c,false); }
+    document.getElementById('clList').innerHTML=h||'<div class="tk-sub">No client found.</div>';
+    var _db=document.getElementById('clDupBox').querySelectorAll('[data-dup]'); for(var d=0;d<_db.length;d++){ _db[d].onclick=function(){ var pr=_dp[parseInt(this.getAttribute('data-dup'),10)]; if(!pr) return; if(this.getAttribute('data-act')==='nodup'){ var nd=_clNotDup(); nd[_clPairKey(pr[0],pr[1])]=1; try{ localStorage.setItem('fb6_clNotDup',JSON.stringify(nd)); }catch(e){} list(); return; } _clMergeAsk(pr[0],pr[1],function(){ list(); }); }; }
+    var cards=document.getElementById('clList').querySelectorAll('.cl-card'); for(var k=0;k<cards.length;k++){ cards[k].onclick=function(){ var id=this.getAttribute('data-cid'), c=null, B2=_clBook(); for(var z=0;z<B2.length;z++) if(B2[z].id===id){ c=B2[z]; break; } if(c) fbClientView(c,function(){ list(); }); }; } }
+  var _t=null; sr.oninput=function(){ clearTimeout(_t); _t=setTimeout(function(){ list(); var sc=document.getElementById('clScroll'); if(sc) sc.scrollTop=0; },120); };
+  document.getElementById('clClose').onclick=function(){ ov.classList.remove('on'); ov.style.display='none'; };
+  document.getElementById('clNew').onclick=function(){ fbClientEdit(null,function(){ list(); }); };
+  list();
+  // the cloud copy may bring changes from another phone: refresh the list only if it really changed
+  var before=''; try{ before=localStorage.getItem('fb6_clients')||''; }catch(e){}
+  _clPull(function(){ var after=''; try{ after=localStorage.getItem('fb6_clients')||''; }catch(e){} if(after!==before&&ov.style.display==='flex') list(); });
 }
 window.fbClients=fbClients;
 // Add / edit one client
