@@ -536,6 +536,9 @@ button{transition:transform .12s ease,opacity .12s ease,background .15s ease,bor
 /* Modal: blur backdrop + springy entrance */
 .overlay{background:rgba(4,8,14,.66);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);}
 .overlay.on{animation:ovIn .18s ease;}
+/* a sheet that REPLACES one that just closed (Format → Brochures → Data sheets → Contract…) appears at once:
+   fading the backdrop in again and sliding the sheet up again made the screen blink, as if it opened twice */
+.overlay.ov-swap,.overlay.ov-swap .modal{animation:none!important;}
 @keyframes ovIn{from{opacity:0}to{opacity:1}}
 .modal{animation:slideUp .26s cubic-bezier(.21,1.02,.73,1);box-shadow:0 -8px 40px rgba(0,0,0,.5);}
 
@@ -1562,7 +1565,7 @@ textarea.fi-ta{resize:none;min-height:44px;line-height:1.35;font-family:inherit;
 
   </div>
 
-  <div style="margin-top:auto;padding:16px 24px 32px;text-align:center;font-size:11px;color:#d1d5db">FieldBid · Green Idea Insulation<br><span id="fbBuild" style="font-size:10px;color:#9ca3af">build v20261210-2100</span></div>
+  <div style="margin-top:auto;padding:16px 24px 32px;text-align:center;font-size:11px;color:#d1d5db">FieldBid · Green Idea Insulation<br><span id="fbBuild" style="font-size:10px;color:#9ca3af">build v20261210-2200</span></div>
 </div>
 
 <div id="field-app">
@@ -4625,6 +4628,17 @@ function fbClients(){
   _clPull(function(){ var after=''; try{ after=localStorage.getItem('fb6_clients')||''; }catch(e){} if(after!==before&&ov.style.display==='flex') list(); });
 }
 window.fbClients=fbClients;
+(function(){ try{
+  var lastHide=0, shown=new WeakMap();
+  function vis(o){ return o.classList.contains('on')||o.style.display==='flex'||o.style.display==='block'; }
+  var mo=new MutationObserver(function(ms){ var now=Date.now();
+    for(var i=0;i<ms.length;i++){ var o=ms[i].target; if(!o.classList||!o.classList.contains('overlay')) continue;
+      var v=vis(o), was=shown.get(o)||false; if(v===was) continue; shown.set(o,v);
+      if(!v){ lastHide=now; o.classList.remove('ov-swap'); continue; }   // removed only once hidden: removing it while open would start the animation late
+      if(now-lastHide<600) o.classList.add('ov-swap'); } });
+  function start(){ mo.observe(document.body,{subtree:true,attributes:true,attributeFilter:['class','style']}); }
+  if(document.body) start(); else document.addEventListener('DOMContentLoaded',start);
+}catch(e){} })();
 // Add / edit one client
 function fbClientEdit(c,onDone){
   var ov=_clOv('clEdOv'), isNew=!c; c=c||{id:'c_'+Date.now().toString(36),name:'',phone:'',email:'',address:'',notes:'',jobs:[]};
