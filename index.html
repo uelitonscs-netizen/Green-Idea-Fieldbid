@@ -1595,7 +1595,7 @@ textarea.fi-ta{resize:none;min-height:44px;line-height:1.35;font-family:inherit;
 
   </div>
 
-  <div style="margin-top:auto;padding:16px 24px 32px;text-align:center;font-size:11px;color:#d1d5db">FieldBid · Green Idea Insulation<br><span id="fbBuild" style="font-size:10px;color:#9ca3af">build v20261212-1700</span></div>
+  <div style="margin-top:auto;padding:16px 24px 32px;text-align:center;font-size:11px;color:#d1d5db">FieldBid · Green Idea Insulation<br><span id="fbBuild" style="font-size:10px;color:#9ca3af">build v20261212-1800</span></div>
 </div>
 
 <div id="field-app">
@@ -1783,7 +1783,7 @@ textarea.fi-ta{resize:none;min-height:44px;line-height:1.35;font-family:inherit;
     <div id="ct-edit" class="ct-sec">
       <div class="fg"><label class="fl">Contract Title</label><input class="fi" id="ctTitle" type="text" value="INSULATION SERVICES AGREEMENT"></div>
       <div class="fg"><label class="fl">Introduction</label><textarea class="fta" id="ctIntro">This agreement is entered into between Green Idea Insulation ("Contractor") and the Client identified below. The Contractor agrees to perform insulation services as described in the Scope of Work, in a professional manner using quality materials appropriate for the application.</textarea></div>
-      <div class="fg"><label class="fl">Payment Terms</label><textarea class="fta" id="ctPayment" style="min-height:70px">Deposit due at signing: no more than one-third (1/3) of the total contract price, or the actual cost of any special-order materials, whichever is greater (Massachusetts law, M.G.L. c. 142A, § 2). Remaining balance due upon project completion. Accepted: check, cash, Zelle, or credit card (4% fee applies).</textarea></div>
+      <div class="fg"><label class="fl">Payment Terms</label><textarea class="fta" id="ctPayment" style="min-height:70px">1/3 deposit (33% of the total) due at signing. If special-order materials are needed, the deposit may be their actual cost instead (Massachusetts law, M.G.L. c. 142A). Remaining balance due upon project completion. Accepted: check, cash, Zelle, or credit card (4% fee applies).</textarea></div>
       <div class="fg"><label class="fl">Warranty</label><textarea class="fta" id="ctWarranty" style="min-height:70px">Contractor warrants all labor for 1 year from completion. Material warranties are provided by the manufacturer. Warranty is void if materials are altered or damaged by others after installation.</textarea></div>
       <div class="fg"><label class="fl">Additional Terms</label><textarea class="fta" id="ctExtra">Client is responsible for clearing the work area before start date. Any unforeseen conditions requiring additional work will be discussed before proceeding.</textarea></div>
     </div>
@@ -2640,7 +2640,7 @@ window.schedulePhotoBackup=schedulePhotoBackup;
   setTimeout(function(){ if(!window._phRestoreDone) window._phRestoreDone = true; }, 30000);
 })();
 
-// ── PHOTO WATCH (build v20261212-1700) ──────────────────────────────
+// ── PHOTO WATCH (build v20261212-1800) ──────────────────────────────
 // 1) Restore progress bar with a "Try again" button when something fails.
 // 2) A small log (fb6_phlog) of every time a project LOSES photos on this device:
 //    when, which project, from → to, and which part of the app wrote it.
@@ -2688,7 +2688,7 @@ window._phLogAppend=_phLogAppend;
     return _set.apply(this,arguments);
   };
 })();
-// ══ Deleted jobs bin (build v20261212-1700) ══
+// ══ Deleted jobs bin (build v20261212-1800) ══
 // Whenever a job leaves the job list — deleted on this phone, removed by a cloud update from another phone,
 // or replaced by a restore — a copy goes to this bin (60 days, on this phone AND in the cloud doc fieldbid/jobbin),
 // with when and how it left. Photos are not copied: they stay in the cloud and come back when the job is restored.
@@ -9687,7 +9687,7 @@ function _applyRemoteSign(pid,v){
   },{confirmLabel:'📧 Email signed copy',confirmStyle:'accent'}); },500);
 }
 
-// ══ Put back estimate items / rebuild them from the client link (build v20261212-1700) ══
+// ══ Put back estimate items / rebuild them from the client link (build v20261212-1800) ══
 // Give a job a new list of estimate items (also the open one in memory, so the next save keeps them).
 function _setJobItems(pid,items,qiFill,msg){
   var ps=loadProjs(), k=-1; for(var i=0;i<ps.length;i++){ if(ps[i].id===pid){ k=i; break; } } if(k<0){ toast('Job not found','err'); return false; }
@@ -12191,9 +12191,9 @@ function applyCtFields(){
   document.getElementById('ctIntro').value=ctData.intro||'This agreement is entered into between Green Idea Insulation ("Contractor") and the Client identified below. The Contractor agrees to perform insulation services as described in the Scope of Work, in a professional manner using quality materials appropriate for the application.';
   // Massachusetts (c. 142A): the deposit can't be more than 1/3 of the price. The old ready text asked 50% —
   // a saved contract that still has that sentence gets the new one (only that sentence; the rest is kept).
-  var _ctOld50='50% deposit required before work begins.', _ctNew33='Deposit due at signing: no more than one-third (1/3) of the total contract price, or the actual cost of any special-order materials, whichever is greater (Massachusetts law, M.G.L. c. 142A, § 2).';
-  if(ctData.payment&&ctData.payment.indexOf(_ctOld50)>=0){ ctData.payment=ctData.payment.replace(_ctOld50,_ctNew33); try{ localStorage.setItem('fb6_ct',JSON.stringify(ctData)); }catch(e){} }
-  document.getElementById('ctPayment').value=ctData.payment||'Deposit due at signing: no more than one-third (1/3) of the total contract price, or the actual cost of any special-order materials, whichever is greater (Massachusetts law, M.G.L. c. 142A, § 2). Remaining balance due upon project completion. Accepted: check, cash, Zelle, or credit card (4% fee applies).';
+  var _ctOld50='50% deposit required before work begins.', _ctNew33='1/3 deposit (33% of the total) due at signing. If special-order materials are needed, the deposit may be their actual cost instead (Massachusetts law, M.G.L. c. 142A).', _ctPrev='Deposit due at signing: no more than one-third (1/3) of the total contract price, or the actual cost of any special-order materials, whichever is greater (Massachusetts law, M.G.L. c. 142A, § 2).';
+  if(ctData.payment&&(ctData.payment.indexOf(_ctOld50)>=0||ctData.payment.indexOf(_ctPrev)>=0)){ ctData.payment=ctData.payment.replace(_ctOld50,_ctNew33).replace(_ctPrev,_ctNew33); try{ localStorage.setItem('fb6_ct',JSON.stringify(ctData)); }catch(e){} }
+  document.getElementById('ctPayment').value=ctData.payment||'1/3 deposit (33% of the total) due at signing. If special-order materials are needed, the deposit may be their actual cost instead (Massachusetts law, M.G.L. c. 142A). Remaining balance due upon project completion. Accepted: check, cash, Zelle, or credit card (4% fee applies).';
   _ctDepWarn();
   document.getElementById('ctWarranty').value=ctData.warranty||'Contractor warrants all labor for 1 year from completion. Material warranties are provided by the manufacturer. Warranty is void if materials are altered or damaged by others after installation.';
   document.getElementById('ctExtra').value=ctData.extra||'Client is responsible for clearing the work area before start date. Any unforeseen conditions requiring additional work will be discussed before proceeding.';
