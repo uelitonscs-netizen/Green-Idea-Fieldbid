@@ -703,6 +703,22 @@ button{transition:transform .12s ease,opacity .12s ease,background .15s ease,bor
 .inv-pay{display:flex;align-items:center;gap:8px;margin:0 20px 6px;padding:8px 10px;border-radius:9px;background:#15291b;font-size:13px;color:#cfe9d4;}
 .inv-pay span{flex:1;} .inv-pay b{color:#4ade80;}
 .inv-addpay{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:6px 20px 0;}
+.inv-dd{display:flex;align-items:center;gap:10px;width:calc(100% - 40px);margin:12px 20px 4px;padding:12px 14px;border:1px solid var(--n-border,#2a3340);border-radius:12px;background:var(--n-surface2,#0d1117);color:var(--n-text,#e6edf3);font-family:inherit;text-align:left;cursor:pointer;}
+.inv-dd span{flex:1;font-size:14px;font-weight:800;} .inv-dd i{font-style:normal;font-size:12px;font-weight:800;color:var(--n-muted,#8b98a5);background:var(--n-surface,#161b22);border-radius:10px;padding:2px 8px;} .inv-dd b{font-size:15px;} .inv-dd em{font-style:normal;font-size:18px;color:var(--n-muted,#8b98a5);width:14px;text-align:center;}
+.inv-dd.sm span{font-weight:700;font-size:13px;color:var(--n-muted,#8b98a5);}
+.inv-pc{margin:6px 20px 0;padding:12px;border:1px solid var(--n-border,#2a3340);border-radius:14px;background:var(--n-surface2,#0d1117);display:flex;flex-direction:column;gap:8px;}
+.inv-pc-h{display:flex;justify-content:space-between;align-items:baseline;font-size:14px;color:var(--n-text,#e6edf3);} .inv-pc-h span{font-size:13px;color:var(--n-muted,#8b98a5);} .inv-pc-h span b{color:var(--n-text,#e6edf3);}
+.inv-pbar{position:relative;height:34px;border-radius:8px;background:rgba(128,128,128,.25);overflow:hidden;} .inv-pbar div{position:absolute;left:0;top:0;bottom:0;background:#2f9e44;}
+.inv-pbar span{position:relative;display:block;line-height:34px;padding:0 10px;font-size:13px;font-weight:800;color:var(--n-text,#e6edf3);}
+.inv-pamt{display:flex;gap:8px;align-items:stretch;} .inv-pamt input{flex:1;min-width:0;font-size:18px;font-weight:700;text-align:right;}
+.inv-seg{display:flex;border:1px solid var(--n-border,#2a3340);border-radius:10px;overflow:hidden;flex:none;}
+.inv-seg button{border:none;background:transparent;color:var(--n-text,#e6edf3);font-weight:800;font-size:14px;padding:0 14px;min-width:46px;font-family:inherit;cursor:pointer;} .inv-seg button+button{border-left:1px solid var(--n-border,#2a3340);}
+.inv-seg button.on{background:#2f9e44;color:#fff;}
+.inv-phint{font-size:12px;color:var(--n-muted,#8b98a5);min-height:14px;margin-top:-4px;text-align:right;}
+.inv-plbl{display:flex;flex-direction:column;gap:4px;font-size:11px;font-weight:700;color:var(--n-muted,#8b98a5);text-transform:uppercase;letter-spacing:.04em;}
+.inv-meth{display:flex;flex-wrap:wrap;gap:6px;} .inv-meth button{border:1px solid var(--n-border,#2a3340);background:transparent;color:var(--n-text,#e6edf3);border-radius:999px;padding:7px 12px;font-size:13px;font-weight:700;font-family:inherit;cursor:pointer;}
+.inv-meth button.on{background:#2f9e44;border-color:#2f9e44;color:#fff;}
+.inv-pc .inv-go2{margin-top:2px;}
 .inv-go2{grid-column:1 / -1;background:#14301c;border:1px solid #238636;color:#3fb950;border-radius:10px;padding:10px;font-weight:800;}
 .inv-btns{display:flex;gap:8px;padding:16px 20px 0;}
 .inv-save{flex:1.2;background:#1a6b2a;color:#fff;border:none;border-radius:10px;padding:13px;font-weight:800;font-size:14px;}
@@ -1565,7 +1581,7 @@ textarea.fi-ta{resize:none;min-height:44px;line-height:1.35;font-family:inherit;
 
   </div>
 
-  <div style="margin-top:auto;padding:16px 24px 32px;text-align:center;font-size:11px;color:#d1d5db">FieldBid · Green Idea Insulation<br><span id="fbBuild" style="font-size:10px;color:#9ca3af">build v20261210-2200</span></div>
+  <div style="margin-top:auto;padding:16px 24px 32px;text-align:center;font-size:11px;color:#d1d5db">FieldBid · Green Idea Insulation<br><span id="fbBuild" style="font-size:10px;color:#9ca3af">build v20261212-1000</span></div>
 </div>
 
 <div id="field-app">
@@ -9819,30 +9835,55 @@ function _invRender(){
   h+='<div class="inv-row3"><label>Invoice #<input class="fi" id="inv_num" value="'+esc(inv.num)+'"></label><label>Date<input class="fi" id="inv_date" type="date" value="'+esc(inv.date)+'"></label><label>Terms<select class="fi" id="inv_terms">'+
      ['receipt','net15','net30'].map(function(t){return '<option value="'+t+'"'+(inv.terms===t?' selected':'')+'>'+_invTermsLabel(t)+'</option>';}).join('')+'</select></label></div>';
   h+='<div class="inv-due">Due '+_invFmtDate(_invDue(inv))+'</div>';
-  h+='<div class="inv-sec">Items <button type="button" class="inv-lnk" data-inv="reload">↻ Reload from estimate</button></div>';
+  h+='<button type="button" class="inv-dd'+(S.showItems?' open':'')+'" data-inv="items"><span>Items</span><i>'+inv.items.length+'</i><b id="inv_ddtot">'+_invMoney(T.total)+'</b><em>'+(S.showItems?'⌄':'›')+'</em></button>';
+  if(S.showItems){
+  h+='<div class="inv-sec" style="padding-top:6px"><span></span><button type="button" class="inv-lnk" data-inv="reload">↻ Reload from estimate</button></div>';
   for(var i=0;i<inv.items.length;i++){ var it=inv.items[i];
     if(it.kind==='item') h+='<div class="inv-it"><input class="fi inv-n" data-i="'+i+'" data-f="name" value="'+esc(it.name)+'"><div class="inv-it2"><label>SF<input class="fi" data-i="'+i+'" data-f="sf" inputmode="decimal" value="'+it.sf+'"></label><label>$/SF<input class="fi" data-i="'+i+'" data-f="rate" inputmode="decimal" value="'+it.rate+'"></label><span class="inv-amt">'+_invMoney(it.amount)+'</span><button type="button" class="inv-x" data-inv="del" data-i="'+i+'">✕</button></div></div>';
     else h+='<div class="inv-it"><div class="inv-it2"><input class="fi inv-n" data-i="'+i+'" data-f="name" value="'+esc(it.name)+'"><input class="fi inv-la" data-i="'+i+'" data-f="amount" inputmode="decimal" value="'+it.amount+'"><button type="button" class="inv-x" data-inv="del" data-i="'+i+'">✕</button></div></div>'; }
   h+='<button type="button" class="inv-add" data-inv="addline">+ Add line</button>';
+  }
   h+='<div class="inv-tot"><div><span>Total</span><b>'+_invMoney(T.total)+'</b></div><div><span>Paid</span><b class="good">'+_invMoney(T.paid)+'</b></div><div class="big"><span>Balance due</span><b>'+_invMoney(T.balance)+'</b></div></div>';
   h+='<label class="inv-lbl">Amount due now (optional — e.g. a deposit)<input class="fi" id="inv_duenow" inputmode="decimal" placeholder="leave empty to ask for the balance" value="'+(inv.dueNow===''||inv.dueNow==null?'':inv.dueNow)+'"></label>';
   h+='<div class="inv-sec">Payments received</div>';
   if(!inv.payments.length) h+='<div class="inv-none">No payments yet.</div>';
   for(var k=0;k<inv.payments.length;k++){ var pm=inv.payments[k]; h+='<div class="inv-pay"><span>'+_invFmtDate(pm.date)+' · '+esc(pm.method||'')+(pm.note?' · '+esc(pm.note):'')+'</span><b>'+_invMoney(pm.amount)+'</b><button type="button" class="inv-x" data-inv="delpay" data-i="'+k+'">✕</button></div>'; }
-  h+='<div class="inv-addpay"><input class="fi" id="inv_pdate" type="date" value="'+_invToday()+'"><input class="fi" id="inv_pamt" inputmode="decimal" placeholder="Amount" value=""><select class="fi" id="inv_pmeth">'+['Check','Zelle','Cash','Card','ACH / Transfer','Other'].map(function(m){return '<option>'+m+'</option>';}).join('')+'</select><input class="fi" id="inv_pnote" placeholder="Note (check #…)"><button type="button" class="inv-go2" data-inv="addpay">+ Add payment</button></div>';
+  var _pm=S.pmode||'usd', _meth=S.pmeth||'Check', _pp=T.total>0?Math.max(0,Math.min(100,Math.round(T.paid/T.total*100))):0;
+  h+='<div class="inv-pc"><div class="inv-pc-h"><b>New payment</b><span>Due <b>'+_invMoney(T.balance)+'</b></span></div>'+
+    '<div class="inv-pbar"><div style="width:'+_pp+'%"></div><span>Paid '+_invMoney(T.paid)+' of '+_invMoney(T.total)+'</span></div>'+
+    '<div class="inv-pamt"><input class="fi" id="inv_pamt" inputmode="decimal" placeholder="'+(_pm==='pct'?'0 %':'0.00')+'" value="'+(_pm==='full'?T.balance.toFixed(2):'')+'"'+(_pm==='full'?' readonly':'')+'>'+
+      '<div class="inv-seg"><button type="button" data-inv="pmode" data-i="usd" class="'+(_pm==='usd'?'on':'')+'">$</button><button type="button" data-inv="pmode" data-i="pct" class="'+(_pm==='pct'?'on':'')+'">%</button><button type="button" data-inv="pmode" data-i="full" class="'+(_pm==='full'?'on':'')+'">Full</button></div></div>'+
+    '<div class="inv-phint" id="inv_phint"></div>'+
+    '<label class="inv-plbl">Payment date<input class="fi" id="inv_pdate" type="date" value="'+_invToday()+'"></label>'+
+    '<div class="inv-plbl">Payment method</div><div class="inv-meth">'+['Check','Zelle','Cash','Card','ACH / Transfer','Other'].map(function(m){ return '<button type="button" data-inv="pmeth" data-i="'+esc(m)+'" class="'+(m===_meth?'on':'')+'">'+esc(m)+'</button>'; }).join('')+'</div>'+
+    '<input type="hidden" id="inv_pmeth" value="'+esc(_meth)+'"><input class="fi" id="inv_pnote" placeholder="Note (check #…)">'+
+    '<button type="button" class="inv-go2" data-inv="addpay">+ Add payment</button></div>';
+  if(S.showMore===undefined) S.showMore=!!String(inv.notes||'').trim();
+  h+='<button type="button" class="inv-dd sm'+(S.showMore?' open':'')+'" data-inv="more"><span>Notes &amp; payment instructions</span><em>'+(S.showMore?'⌄':'›')+'</em></button>';
+  if(S.showMore){
   h+='<label class="inv-lbl">Notes on the invoice<textarea class="fi" id="inv_notes" rows="2" placeholder="Optional">'+esc(inv.notes||'')+'</textarea></label>';
   h+='<label class="inv-lbl">Payment instructions <span>(saved for all invoices)</span><textarea class="fi" id="inv_paytxt" rows="3">'+esc(cfg.invPay||'Check payable to Green Idea Insulation\nZelle: greenideainsulation@gmail.com')+'</textarea></label>';
+  }
   h+='<div class="inv-btns"><button type="button" class="inv-save" data-inv="save">Save</button><button type="button" class="inv-sec2" data-inv="pdf">📄 PDF</button><button type="button" class="inv-sec2 em" data-inv="email">📧 Email</button></div>';
   h+='<button type="button" class="inv-close" data-inv="close">Close</button></div>';
   var st=ov.querySelector('.inv-m'), keep=st?st.scrollTop:0;
   ov.innerHTML=h; ov.classList.add('on'); ov.style.display='flex';
   var m=ov.querySelector('.inv-m'); if(m) m.scrollTop=keep;
-  ov.oninput=function(e){ var t=e.target, i=t.getAttribute&&t.getAttribute('data-i'), fld=t.getAttribute&&t.getAttribute('data-f'); if(i===null||!fld) return; var it=inv.items[+i]; if(!it) return;
+  setTimeout(_invPHint,0);
+  ov.oninput=function(e){ if(e.target&&e.target.id==='inv_pamt'){ _invPHint(); return; } var t=e.target, i=t.getAttribute&&t.getAttribute('data-i'), fld=t.getAttribute&&t.getAttribute('data-f'); if(i===null||!fld) return; var it=inv.items[+i]; if(!it) return;
     if(fld==='name') it.name=t.value; else { var v=parseFloat(String(t.value).replace(',','.')); it[fld]=isNaN(v)?0:v; if(it.kind==='item') it.amount=_invR2((Number(it.sf)||0)*(Number(it.rate)||0)); _invRefreshTotals(); var row=t.closest('.inv-it'); var a=row&&row.querySelector('.inv-amt'); if(a) a.textContent=_invMoney(it.amount); } };
   ov.onchange=function(e){ var id=e.target.id; if(id==='inv_terms'||id==='inv_date'){ _invReadHeader(); _invRender(); } };
   ov.onclick=function(e){ var b=e.target; while(b&&b!==ov&&!(b.getAttribute&&b.getAttribute('data-inv'))) b=b.parentNode; if(!b||b===ov) return; _invAct(b.getAttribute('data-inv'),b.getAttribute('data-i')); };
 }
-function _invRefreshTotals(){ var T=invTotals(window._inv.inv), el=document.querySelectorAll('#invOverlay .inv-tot b'); if(el.length===3){ el[0].textContent=_invMoney(T.total); el[1].textContent=_invMoney(T.paid); el[2].textContent=_invMoney(T.balance); } }
+function _invRefreshTotals(){ var T=invTotals(window._inv.inv), el=document.querySelectorAll('#invOverlay .inv-tot b'); if(el.length===3){ el[0].textContent=_invMoney(T.total); el[1].textContent=_invMoney(T.paid); el[2].textContent=_invMoney(T.balance); } var dd=document.getElementById('inv_ddtot'); if(dd) dd.textContent=_invMoney(T.total); }
+// Payment amount from the $ / % / Full choice: $ = the amount typed, % = that share of the invoice TOTAL, Full = the balance due
+function _invPayAmt(){ var S=window._inv, T=invTotals(S.inv), m=S.pmode||'usd', e=document.getElementById('inv_pamt'), v=parseFloat(String(e?e.value:'').replace(',','.'));
+  if(m==='full') return _invR2(T.balance); if(!(v>0)) return 0; if(m==='pct') return _invR2(T.total*v/100); return _invR2(v); }
+function _invPHint(){ var S=window._inv, el=document.getElementById('inv_phint'); if(!S||!el) return; var T=invTotals(S.inv), m=S.pmode||'usd', a=_invPayAmt(), e=document.getElementById('inv_pamt'), v=parseFloat(String(e?e.value:'').replace(',','.'));
+  if(m==='full') el.textContent='Full balance · '+_invMoney(T.balance);
+  else if(m==='pct') el.textContent=(v>0?v+'% of '+_invMoney(T.total)+' = '+_invMoney(a):'Percent of the invoice total ('+_invMoney(T.total)+')');
+  else el.textContent=(a>T.balance+0.005&&T.balance>0?'More than the balance due ('+_invMoney(T.balance)+')':'');
+}
 function _invReadHeader(){
   var inv=window._inv.inv, g=function(id){ var e=document.getElementById(id); return e?e.value:null; };
   if(g('inv_num')!==null) inv.num=String(g('inv_num')).trim()||inv.num; if(g('inv_date')) inv.date=g('inv_date'); if(g('inv_terms')) inv.terms=g('inv_terms');
@@ -9860,13 +9901,20 @@ function _invSave(silent){
 function _invAct(a,i){
   var S=window._inv, inv=S.inv;
   if(a==='close'){ var ov=document.getElementById('invOverlay'); ov.classList.remove('on'); ov.style.display='none'; return; }
+  if(a==='items'){ _invReadHeader(); S.showItems=!S.showItems; _invRender(); return; }
+  if(a==='more'){ _invReadHeader(); S.showMore=!S.showMore; _invRender(); return; }
+  if(a==='pmode'){ S.pmode=i; var T0=invTotals(inv), e=document.getElementById('inv_pamt');
+    var bs=document.querySelectorAll('#invOverlay [data-inv="pmode"]'); for(var q=0;q<bs.length;q++) bs[q].classList.toggle('on',bs[q].getAttribute('data-i')===i);
+    if(e){ if(i==='full'){ e.value=T0.balance.toFixed(2); e.readOnly=true; } else { if(e.readOnly){ e.value=''; } e.readOnly=false; e.placeholder=(i==='pct'?'0 %':'0.00'); e.focus(); } }
+    _invPHint(); return; }
+  if(a==='pmeth'){ S.pmeth=i; var mb=document.querySelectorAll('#invOverlay [data-inv="pmeth"]'); for(var r=0;r<mb.length;r++) mb[r].classList.toggle('on',mb[r].getAttribute('data-i')===i); var hm=document.getElementById('inv_pmeth'); if(hm) hm.value=i; return; }
   if(a==='del'){ _invReadHeader(); inv.items.splice(+i,1); _invRender(); return; }
   if(a==='addline'){ _invReadHeader(); inv.items.push({kind:'line',name:'Additional work',amount:0}); _invRender(); return; }
   if(a==='reload'){ appConfirm('Replace the items with the current estimate? Payments stay.',function(){ _invReadHeader(); var f=_invFind(S.pid); inv.items=invBuildFromEstimate(f.p); _invRender(); },{confirmLabel:'↻ Reload'}); return; }
-  if(a==='addpay'){ _invReadHeader(); var amt=parseFloat(String(document.getElementById('inv_pamt').value).replace(',','.'));
-    if(!(amt>0)){ toast('Enter the amount received','err'); return; }
+  if(a==='addpay'){ _invReadHeader(); var amt=_invPayAmt();
+    if(!(amt>0)){ toast((S.pmode==='full')?'Nothing is due on this invoice':'Enter the amount received','err'); return; }
     inv.payments.push({id:'pm'+Date.now(),date:document.getElementById('inv_pdate').value||_invToday(),amount:_invR2(amt),method:document.getElementById('inv_pmeth').value,note:document.getElementById('inv_pnote').value||''});
-    _invSave(true); _invRender(); var T=invTotals(inv); toast(T.balance<=0?'✅ Paid in full':'💵 Payment added · balance '+_invMoney(T.balance)); return; }
+    S.pmode='usd'; _invSave(true); _invRender(); var T=invTotals(inv); toast(T.balance<=0?'✅ Paid in full':'💵 Payment added · balance '+_invMoney(T.balance)); return; }
   if(a==='delpay'){ appConfirm('Remove this payment?',function(){ inv.payments.splice(+i,1); _invSave(true); _invRender(); },{confirmLabel:'Remove'}); return; }
   if(a==='save'){ _invSave(false); return; }
   if(a==='pdf'||a==='email'){ if(!_invSave(true)) return; var r=generateInvoicePDF(S.pid,{returnBytes:true}); if(!r||!r.bytes) return;
