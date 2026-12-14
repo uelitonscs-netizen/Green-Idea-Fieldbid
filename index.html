@@ -1595,7 +1595,7 @@ textarea.fi-ta{resize:none;min-height:44px;line-height:1.35;font-family:inherit;
 
   </div>
 
-  <div style="margin-top:auto;padding:16px 24px 32px;text-align:center;font-size:11px;color:#d1d5db">FieldBid · Green Idea Insulation<br><span id="fbBuild" style="font-size:10px;color:#9ca3af">build v20261212-1800</span></div>
+  <div style="margin-top:auto;padding:16px 24px 32px;text-align:center;font-size:11px;color:#d1d5db">FieldBid · Green Idea Insulation<br><span id="fbBuild" style="font-size:10px;color:#9ca3af">build v20261214-1200</span></div>
 </div>
 
 <div id="field-app">
@@ -2398,6 +2398,16 @@ try{
 })();
 
 var _wlDb = db;
+// The cloud connection can get stuck (phone back from the background, weak 5G): writes wait in the queue for many
+// minutes. When a save does not answer, turn Firestore's network off and on: the waiting writes stay in the queue
+// and are sent again on the fresh connection. At most once a minute. Nothing is deleted or rewritten.
+var _fbRcAt=0;
+function _fbReconnect(why){ try{
+  if(!db||!db.disableNetwork||!db.enableNetwork) return; var now=Date.now(); if(now-_fbRcAt<60000) return; _fbRcAt=now;
+  console.warn('[FieldBid] reconnecting to the cloud ('+(why||'')+')');
+  db.disableNetwork().catch(function(){}).then(function(){ return db.enableNetwork(); }).catch(function(e){ console.warn('reconnect:',e&&e.message); });
+}catch(e){} }
+window._fbReconnect=_fbReconnect;
 // Anonymous sign-in used to be fire-and-forget: one failure and the app simply
 // never authenticated, so the data was never fetched and the user had to keep
 // refreshing by hand. Retry with backoff until it succeeds.
@@ -2640,7 +2650,7 @@ window.schedulePhotoBackup=schedulePhotoBackup;
   setTimeout(function(){ if(!window._phRestoreDone) window._phRestoreDone = true; }, 30000);
 })();
 
-// ── PHOTO WATCH (build v20261212-1800) ──────────────────────────────
+// ── PHOTO WATCH (build v20261214-1200) ──────────────────────────────
 // 1) Restore progress bar with a "Try again" button when something fails.
 // 2) A small log (fb6_phlog) of every time a project LOSES photos on this device:
 //    when, which project, from → to, and which part of the app wrote it.
@@ -2688,7 +2698,7 @@ window._phLogAppend=_phLogAppend;
     return _set.apply(this,arguments);
   };
 })();
-// ══ Deleted jobs bin (build v20261212-1800) ══
+// ══ Deleted jobs bin (build v20261214-1200) ══
 // Whenever a job leaves the job list — deleted on this phone, removed by a cloud update from another phone,
 // or replaced by a restore — a copy goes to this bin (60 days, on this phone AND in the cloud doc fieldbid/jobbin),
 // with when and how it left. Photos are not copied: they stay in the cloud and come back when the job is restored.
@@ -3209,6 +3219,7 @@ function save() {
       // Commit never came back — tell the truth instead of showing "saving" forever.
       setFbStatus('error');
       if (typeof toast === 'function') toast('⚠️ Cloud save is not responding. Data is safe on this device.','err');
+      _fbReconnect('save');
     }, 15000);
     batch.commit()
       .then(function() {
@@ -3790,6 +3801,7 @@ function saveNow(){
   var _stuckNow = setTimeout(function(){
     setFbStatus('error');
     if (typeof toast === 'function') toast('⚠️ Cloud save is not responding. Data is safe on this device.','err');
+    _fbReconnect('save now');
   }, 15000);
   batch.commit()
     .then(function(){
@@ -9687,7 +9699,7 @@ function _applyRemoteSign(pid,v){
   },{confirmLabel:'📧 Email signed copy',confirmStyle:'accent'}); },500);
 }
 
-// ══ Put back estimate items / rebuild them from the client link (build v20261212-1800) ══
+// ══ Put back estimate items / rebuild them from the client link (build v20261214-1200) ══
 // Give a job a new list of estimate items (also the open one in memory, so the next save keeps them).
 function _setJobItems(pid,items,qiFill,msg){
   var ps=loadProjs(), k=-1; for(var i=0;i<ps.length;i++){ if(ps[i].id===pid){ k=i; break; } } if(k<0){ toast('Job not found','err'); return false; }
@@ -9793,10 +9805,11 @@ function _pipeDays(d){ if(!d) return null; var t=(d instanceof Date)?d:null;
 function _wlDoneGet(){ try{ return JSON.parse(localStorage.getItem('fb6_wlDone')||'{}')||{}; }catch(e){ return {}; } }
 var _wlDoneAt=0;
 function _wlDoneRefresh(force){
-  if(!force&&Date.now()-_wlDoneAt<10*60*1000) return; _wlDoneAt=Date.now();
+  if(!force&&Date.now()-_wlDoneAt<60*60*1000) return; _wlDoneAt=Date.now();
   try{ if(typeof db==='undefined'||!db||!db.collection) return; }catch(e){ return; }
   var ps=loadProjs(), lim=Date.now()-400*864e5, ids=[];
   for(var i=0;i<ps.length;i++){ var p=ps[i]; if(!p||!p.id||p.invoice||p.noInvoice||!(p.estItems&&p.estItems.length)) continue;
+    if(!p.signed&&p.estStatus!=='approved'&&p.estStatus!=='sent') continue;   // drafts and rejected estimates never go to WorkLog
     var t=Date.parse(p.updated||p.created||''); if(!isNaN(t)&&t<lim) continue; ids.push(p.id); }
   if(!ids.length) return;
   var qs=[]; for(var k=0;k<ids.length;k+=10) qs.push(db.collection('projects').where('fbProjectId','in',ids.slice(k,k+10)).get());
@@ -9808,7 +9821,7 @@ function _wlDoneRefresh(force){
     try{ if(typeof renderNHome==='function') renderNHome(); }catch(e){}
   }).catch(function(){});
 }
-(function(){ function go(){ setTimeout(function(){ _wlDoneRefresh(true); },6000); }
+(function(){ function go(){ setTimeout(function(){ _wlDoneRefresh(true); },25000); /* after the startup sync, not competing with it */ }
   if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',go); else go();
   document.addEventListener('visibilitychange',function(){ if(document.visibilityState==='visible') _wlDoneRefresh(false); }); })();
 function _pipeData(){
@@ -13595,6 +13608,7 @@ function sendToWorkLog(){
   function _restoreSendBtn(){
     if(btn){btn.textContent=origLabel||'🔗 Send to WorkLog';btn.disabled=false;btn.style.opacity='1';btn.style.background='#1a6b2a';}
   }
+  var _sendKick=setTimeout(function(){ if(!_sendSettled&&window._fbReconnect) window._fbReconnect('worklog send'); },6000);
   var _sendWatchdog=setTimeout(function(){
     if(_sendSettled)return;
     _sendSettled=true;
