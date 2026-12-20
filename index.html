@@ -602,6 +602,15 @@ button{transition:transform .12s ease,opacity .12s ease,background .15s ease,bor
 .lb-mk.on{border-color:#3fb950;background:#1c2a1f;}
 .lb-ck{width:20px;height:20px;border-radius:6px;border:1.5px solid #7d8590;display:inline-flex;align-items:center;justify-content:center;font-size:13px;color:#3fb950;}
 .lb-mk.on .lb-ck{border-color:#3fb950;background:#3fb950;color:#0d1117;}
+.lb-grp{width:100%;display:flex;gap:8px;justify-content:center;align-items:center;flex-wrap:wrap;margin-top:4px;font-size:12px;color:#c9d1d9;}
+.lb-grp button{min-height:40px;padding:0 14px;border-radius:10px;border:1.5px solid #f0a02c;background:#2a1f0c;color:#f0a02c;font-size:13px;font-weight:700;cursor:pointer;}
+.lb-grp button.n{border-color:#30363d;background:#161b22;color:#c9d1d9;}
+.ph-estbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 12px;padding:10px 12px;border-radius:12px;border:1px solid var(--n-border,#263129);background:var(--n-amber-soft,#2c2414);}
+.ph-estbar .t{flex:1;min-width:150px;font-size:13px;color:var(--n-text,#e6edf3);font-weight:700;}
+.ph-estbar .t small{display:block;font-size:11px;color:var(--n-muted,#8b98a5);font-weight:600;margin-top:2px;}
+.ph-estbar button{min-height:38px;padding:0 14px;border-radius:10px;border:1.5px solid var(--n-amber,#f0a02c);background:var(--n-surface,#161b22);color:var(--n-amber,#f0a02c);font-size:13px;font-weight:800;cursor:pointer;}
+.ph-estbar button.n{border-color:var(--n-border,#30363d);color:var(--n-text,#c9d1d9);}
+.ph-estbar button.u{border-color:transparent;background:none;color:var(--n-muted,#8b98a5);font-weight:700;}
 /* work order photos: bigger, in a grid, all of them printed */
 .wo-photos{display:grid!important;grid-template-columns:repeat(3,1fr);gap:8px;overflow:visible!important;}
 .wo-photo{width:100%!important;height:auto!important;aspect-ratio:4/3;object-fit:cover;}
@@ -1598,7 +1607,7 @@ textarea.fi-ta{resize:none;min-height:44px;line-height:1.35;font-family:inherit;
 
   </div>
 
-  <div style="margin-top:auto;padding:16px 24px 32px;text-align:center;font-size:11px;color:#d1d5db">FieldBid · Green Idea Insulation<br><span id="fbBuild" style="font-size:10px;color:#9ca3af">build v20261219-1700</span></div>
+  <div style="margin-top:auto;padding:16px 24px 32px;text-align:center;font-size:11px;color:#d1d5db">FieldBid · Green Idea Insulation<br><span id="fbBuild" style="font-size:10px;color:#9ca3af">build v20261220-1000</span></div>
 </div>
 
 <div id="field-app">
@@ -7687,6 +7696,7 @@ function renderEst(){
   h+='<button id="addSectionBtn" style="flex:1;background:#1e3a5f;border:1px solid #2a4a6a;border-radius:10px;padding:11px 8px;font-size:13px;color:#60a5fa;font-weight:700;cursor:pointer">📂 + Section</button>';
   h+='<button id="reorderToggleBtn" style="flex:1;background:'+(_rmOn?'#4ade80':'#3a2e10')+';border:1px solid '+(_rmOn?'#4ade80':'#f0a02c')+';border-radius:10px;padding:11px 8px;font-size:13px;color:'+(_rmOn?'#0a1a0a':'#f0a02c')+';font-weight:700;cursor:pointer">'+(_rmOn?'✓ Done':'⇅ Reorder')+'</button>';
   h+='</div>';
+  h+='<div id="phEstBar">'+phEstBarHtml()+'</div>';
   for(var g=0;g<groups.length;g++){
     var grp=groups[g];
     // Section header (editable name + subtotal). Tap the name to rename.
@@ -11503,21 +11513,82 @@ function phSet(src,k,v){
   var sg=phSig(src), r=quoteInfo.photoMarks[sg]||{}; r[k]=v?1:0; quoteInfo.photoMarks[sg]=r;
   window.quoteInfo=quoteInfo; saveQI();
 }
+// Bulk marks: set one mark on many photos, ONE save. Only touches quoteInfo.photoMarks
+// (which photo goes where) — never the photos themselves.
+function phSetMany(list,k,v){
+  if(!list||!list.length) return;
+  if(!quoteInfo.photoMarks) quoteInfo.photoMarks={};
+  for(var i=0;i<list.length;i++){ var sg=phSig(list[i]), r=quoteInfo.photoMarks[sg]||{}; r[k]=v?1:0; quoteInfo.photoMarks[sg]=r; }
+  window.quoteInfo=quoteInfo; saveQI();
+}
+// Every photo the estimate PDF can show (items first, then takeoff areas), once each.
+function phEstAll(){
+  var out=[], seen={}, L=[estItems||[],fieldAreas||[]];
+  for(var a=0;a<L.length;a++) for(var b=0;b<L[a].length;b++){ var ps=(L[a][b]&&L[a][b].photos)||[];
+    for(var c=0;c<ps.length;c++){ var sg=phSig(ps[c]); if(!seen[sg]){ seen[sg]=1; out.push(ps[c]); } } }
+  return out;
+}
+var _phUndo=null;   // {k, marks:{sig:value}} — the last bulk change, so it can be put back
+function phBulk(list,k,v){
+  var m=quoteInfo.photoMarks||{}, keep={};
+  for(var i=0;i<list.length;i++){ var sg=phSig(list[i]), r=m[sg]; keep[sg]=r&&(k in r)?r[k]:null; }
+  _phUndo={k:k,marks:keep};
+  phSetMany(list,k,v); phRefreshAll();
+}
+function phUndoBulk(){
+  var u=_phUndo; if(!u) return; _phUndo=null;
+  if(!quoteInfo.photoMarks) quoteInfo.photoMarks={};
+  for(var sg in u.marks){ var r=quoteInfo.photoMarks[sg]||{}; if(u.marks[sg]===null) delete r[u.k]; else r[u.k]=u.marks[sg]; quoteInfo.photoMarks[sg]=r; }
+  window.quoteInfo=quoteInfo; saveQI(); phRefreshAll();
+  if(typeof toast==='function') toast('↩ Put back as it was');
+}
+function phEstBarHtml(){
+  var all=phEstAll(); if(!all.length) return '';
+  var n=phFor(all,'est').length;
+  return '<div class="ph-estbar"><div class="t">📄 Photos on the estimate: '+n+' of '+all.length+
+    '<small>'+(n===0?'None go to the client':(n===all.length?'All go to the client':'Tap a photo to pick one by one'))+'</small></div>'+
+    (n<all.length?'<button type="button" data-phall="1">All</button>':'')+
+    (n>0?'<button type="button" class="n" data-phall="0">None</button>':'')+
+    (_phUndo&&_phUndo.k==='est'?'<button type="button" class="u" data-phall="undo">↩ Undo</button>':'')+'</div>';
+}
+function phRefreshAll(){
+  var ws=document.querySelectorAll('.ph-w');
+  for(var i=0;i<ws.length;i++){ var im=ws[i].querySelector('img'); if(im) ws[i].className='ph-w'+phCls(im.getAttribute('src')); }
+  var bar=document.getElementById('phEstBar'); if(bar) bar.innerHTML=phEstBarHtml();
+  if(document.getElementById('lb')&&document.getElementById('lb').className==='lb on') lbRenderMarks();
+  try{ renderFWO(); }catch(e){} try{ if(typeof renderEWO==='function') renderEWO(); }catch(e){}
+}
+document.addEventListener('click',function(e){
+  var b=e.target.closest?e.target.closest('[data-phall]'):null; if(!b) return;
+  var w=b.getAttribute('data-phall');
+  if(w==='undo'){ phUndoBulk(); return; }
+  var all=phEstAll(); phBulk(all,'est',w==='1');
+  if(typeof toast==='function') toast(w==='1'?'📄 All '+all.length+' photos go on the estimate':'📄 No photos on the estimate');
+});
 function lbRenderMarks(){
   var src=window._lbSrc, box=document.getElementById('lbMarks'); if(!box||!src) return;
   var wo=phGet(src,'wo'), est=phGet(src,'est');
   box.innerHTML='<div class="lb-mk-hd">This photo goes on:</div>'+
     '<button type="button" class="lb-mk'+(wo?' on':'')+'" data-mk="wo"><span class="lb-ck">'+(wo?'✓':'')+'</span>Work Order</button>'+
-    '<button type="button" class="lb-mk'+(est?' on':'')+'" data-mk="est"><span class="lb-ck">'+(est?'✓':'')+'</span>Estimate (client)</button>';
+    '<button type="button" class="lb-mk'+(est?' on':'')+'" data-mk="est"><span class="lb-ck">'+(est?'✓':'')+'</span>Estimate (client)</button>'+
+    (function(){ var g=window._lbGroup||[]; if(g.length<2) return ''; var n=phFor(g,'est').length;
+      return '<div class="lb-grp"><span style="width:100%;text-align:center">This item has '+g.length+' photos · '+n+' on the estimate</span>'+
+        (n<g.length?'<button type="button" data-grp="1">📄 All '+g.length+' on estimate</button>':'')+
+        (n>0?'<button type="button" class="n" data-grp="0">None on estimate</button>':'')+'</div>'; })();
 }
 function lbRefreshThumbs(){
   var src=window._lbSrc, sg=phSig(src), ws=document.querySelectorAll('.ph-w');
   for(var i=0;i<ws.length;i++){ var im=ws[i].querySelector('img'); if(im&&phSig(im.getAttribute('src'))===sg){ ws[i].className='ph-w'+phCls(src); } }
   try{ renderFWO(); }catch(e){} try{ if(typeof renderEWO==='function') renderEWO(); }catch(e){}
+  var bar=document.getElementById('phEstBar'); if(bar) bar.innerHTML=phEstBarHtml();
 }
 function openLB(img){
   var src=img.getAttribute('src')||img.src;
   window._lbSrc=src;
+  // the other photos of the same item / area, for "All on estimate"
+  var grp=[], box=img.closest?img.closest('.card-photos,.n2strip'):null;
+  if(box){ var ims=box.querySelectorAll('img'); for(var gi=0;gi<ims.length;gi++){ var s2=ims[gi].getAttribute('src'); if(s2) grp.push(s2); } }
+  window._lbGroup=grp;
   document.getElementById('lbImg').src=src;
   var cap=document.getElementById('lbCap'); if(cap) cap.textContent=img.getAttribute('data-cap')||'';
   lbRenderMarks();
@@ -11525,8 +11596,11 @@ function openLB(img){
 }
 window.openLB=openLB;   // thumbnails call it from inline onclick (global scope)
 document.getElementById('lbMarks').addEventListener('click',function(e){
+  var gb=e.target.closest?e.target.closest('[data-grp]'):null;
+  if(gb&&!gb.disabled&&(window._lbGroup||[]).length){ var on=gb.getAttribute('data-grp')==='1'; phBulk(window._lbGroup,'est',on);
+    if(typeof toast==='function') toast(on?'📄 All '+window._lbGroup.length+' photos of this item go on the estimate':'📄 This item\'s photos are off the estimate'); return; }
   var b=e.target.closest?e.target.closest('[data-mk]'):null; if(!b||!window._lbSrc) return;
-  var k=b.getAttribute('data-mk'); phSet(window._lbSrc,k,!phGet(window._lbSrc,k));
+  var k=b.getAttribute('data-mk'); _phUndo=null; phSet(window._lbSrc,k,!phGet(window._lbSrc,k));
   lbRenderMarks(); lbRefreshThumbs();
   if(typeof toast==='function') toast(k==='wo'?(phGet(window._lbSrc,'wo')?'📋 On the work order':'📋 Off the work order'):(phGet(window._lbSrc,'est')?'📄 Goes on the estimate':'📄 Off the estimate'));
 });
