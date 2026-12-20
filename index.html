@@ -917,6 +917,8 @@ body.nv-hide #fieldFab,body.nv-hide #estFab{bottom:24px!important;}
 #fieldProjName{margin:0!important;background:var(--n-surface)!important;border:1px solid var(--n-border)!important;border-radius:14px!important;padding:10px 12px!important;box-shadow:var(--n-shadow);}
 #fieldProjTitle{color:var(--n-text)!important;font-family:var(--n-font-d)!important;font-size:17px!important;}
 #fieldProjSub{color:var(--n-muted)!important;font-size:12.5px!important;}
+#fieldProjAddr{color:var(--n-text);font-size:13.5px;font-weight:600;}
+#fieldProjAddr em{font-style:normal;color:var(--n-amber,#b86e07);font-weight:700;}
 #fb-sync-lbl{display:none!important;}
 #fieldProjName span[style*="color:#4ade80"]{color:var(--n-muted)!important;}
 .n2-jm{flex:none;width:44px;height:44px;border-radius:12px;border:1px solid var(--n-border);background:var(--n-surface);color:var(--n-text);font-size:20px;font-weight:800;box-shadow:var(--n-shadow);}
@@ -1634,7 +1636,7 @@ textarea.fi-ta{resize:none;min-height:44px;line-height:1.35;font-family:inherit;
 
   </div>
 
-  <div style="margin-top:auto;padding:16px 24px 32px;text-align:center;font-size:11px;color:#d1d5db">FieldBid · Green Idea Insulation<br><span id="fbBuild" style="font-size:10px;color:#9ca3af">build v20261220-1130</span></div>
+  <div style="margin-top:auto;padding:16px 24px 32px;text-align:center;font-size:11px;color:#d1d5db">FieldBid · Green Idea Insulation<br><span id="fbBuild" style="font-size:10px;color:#9ca3af">build v20261220-1200</span></div>
 </div>
 
 <div id="field-app">
@@ -1644,6 +1646,7 @@ textarea.fi-ta{resize:none;min-height:44px;line-height:1.35;font-family:inherit;
       <div style="display:flex;align-items:center;justify-content:space-between;gap:6px">
         <div style="min-width:0">
           <div id="fieldProjTitle" style="font-size:14px;font-weight:800;color:#4ade80;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Tap to set project</div>
+          <div id="fieldProjAddr" style="display:none;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"></div>
           <div style="display:flex;align-items:center;gap:6px;margin-top:2px">
             <span id="fieldProjSub" style="font-size:10px;color:#86efac">tap to name or switch</span>
             <span id="fb-sync-dot" style="width:6px;height:6px;border-radius:50%;background:#888;display:inline-block;flex-shrink:0"></span>
@@ -5247,9 +5250,17 @@ function updateProjHeader(){
   if(!nm||!sb) return;
   if(currentProj){
     nm.textContent=currentProj.name;
-    sb.textContent=fieldAreas.length+' area'+(fieldAreas.length!==1?'s':'')+' · tap to switch';
+    // Address (and the estimate title, when there is one) so the job is easy to recognize
+    var qi=(typeof quoteInfo!=='undefined'&&quoteInfo)||currentProj.quoteInfo||{}, ad=document.getElementById('fieldProjAddr');
+    if(ad){ var addr=String(currentProj.address||qi.address||'').trim(), tt=''; try{ tt=_qTitleOf(currentProj,qi)||''; }catch(e){}
+      if(tt&&String(currentProj.name||'').toLowerCase().indexOf(tt.toLowerCase())>=0) tt='';
+      ad.innerHTML=(addr?'📍 '+esc(addr):'')+(addr&&tt?' · ':'')+(tt?'<em>'+esc(tt)+'</em>':'');
+      ad.style.display=(addr||tt)?'block':'none'; }
+    var qn=qi.quoteNum?'#'+qi.quoteNum+' · ':'';
+    sb.textContent=qn+fieldAreas.length+' area'+(fieldAreas.length!==1?'s':'')+' · tap to switch';
   } else {
     nm.textContent='Tap to set project';
+    var ad0=document.getElementById('fieldProjAddr'); if(ad0) ad0.style.display='none';
     sb.textContent='tap to name or switch';
   }
 }
