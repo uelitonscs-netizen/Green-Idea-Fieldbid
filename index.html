@@ -605,6 +605,33 @@ button{transition:transform .12s ease,opacity .12s ease,background .15s ease,bor
 .lb-grp{width:100%;display:flex;gap:8px;justify-content:center;align-items:center;flex-wrap:wrap;margin-top:4px;font-size:12px;color:#c9d1d9;}
 .lb-grp button{min-height:40px;padding:0 14px;border-radius:10px;border:1.5px solid #f0a02c;background:#2a1f0c;color:#f0a02c;font-size:13px;font-weight:700;cursor:pointer;}
 .lb-grp button.n{border-color:#30363d;background:#161b22;color:#c9d1d9;}
+#phPickOv{z-index:150;}
+#phPickOv .modal{padding:16px 16px 0;display:flex;flex-direction:column;max-height:92vh;}
+.pp-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:0 2px 10px;border-bottom:1px solid var(--n-border,#263129);}
+.pp-top .c{flex:1;min-width:130px;font-size:14px;font-weight:800;color:var(--n-text,#e6edf3);}
+.pp-top .c small{display:block;font-size:11px;font-weight:600;color:var(--n-muted,#8b98a5);margin-top:2px;}
+.pp-b{min-height:38px;padding:0 14px;border-radius:10px;border:1.5px solid var(--n-amber,#f0a02c);background:var(--n-surface,#161b22);color:var(--n-amber,#f0a02c);font-size:13px;font-weight:800;cursor:pointer;}
+.pp-b.n{border-color:var(--n-border,#30363d);color:var(--n-text,#c9d1d9);}
+.pp-b.u{border-color:transparent;background:none;color:var(--n-muted,#8b98a5);font-weight:700;}
+.pp-list{overflow-y:auto;flex:1;padding:4px 2px 10px;}
+.pp-g{display:flex;align-items:center;gap:8px;margin:14px 0 8px;}
+.pp-g b{flex:1;min-width:0;font-size:13px;color:var(--n-text,#e6edf3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.pp-g b small{font-weight:600;color:var(--n-muted,#8b98a5);}
+.pp-g button{flex:none;border:none;background:none;color:var(--n-amber,#f0a02c);font-size:12px;font-weight:800;padding:6px 4px;cursor:pointer;}
+.pp-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;}
+@media(min-width:600px){.pp-grid{grid-template-columns:repeat(5,1fr);}}
+.pp-ph{position:relative;aspect-ratio:1/1;border-radius:10px;overflow:hidden;border:3px solid transparent;padding:0;background:#000;cursor:pointer;}
+.pp-ph img{width:100%;height:100%;object-fit:cover;display:block;opacity:.45;transition:opacity .12s;}
+.pp-ph i{position:absolute;top:5px;right:5px;width:24px;height:24px;border-radius:50%;border:2px solid #fff;background:rgba(0,0,0,.35);color:#fff;font-style:normal;font-size:14px;font-weight:900;display:flex;align-items:center;justify-content:center;}
+.pp-ph.on{border-color:#3fb950;}
+.pp-ph.on img{opacity:1;}
+.pp-ph.on i{background:#3fb950;border-color:#3fb950;}
+.pp-done{position:sticky;bottom:0;padding:10px 0 calc(14px + env(safe-area-inset-bottom,0px));background:var(--n-surface,#161b22);}
+.pp-done button{width:100%;min-height:48px;border:none;border-radius:12px;background:#2f8f4c;color:#fff;font-size:15px;font-weight:800;cursor:pointer;}
+.em-ph{width:100%;display:flex;align-items:center;gap:10px;margin-bottom:10px;padding:12px 14px;border-radius:10px;border:1.5px dashed var(--n-amber,#f0a02c);background:var(--n-amber-soft,#2c2414);color:var(--n-text,#e6edf3);font-size:14px;font-weight:800;cursor:pointer;text-align:left;}
+.em-ph span{flex:1;}
+.em-ph small{display:block;font-size:11px;font-weight:600;color:var(--n-muted,#8b98a5);margin-top:2px;}
+.em-ph em{font-style:normal;color:var(--n-amber,#f0a02c);}
 .ph-estbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 12px;padding:10px 12px;border-radius:12px;border:1px solid var(--n-border,#263129);background:var(--n-amber-soft,#2c2414);}
 .ph-estbar .t{flex:1;min-width:150px;font-size:13px;color:var(--n-text,#e6edf3);font-weight:700;}
 .ph-estbar .t small{display:block;font-size:11px;color:var(--n-muted,#8b98a5);font-weight:600;margin-top:2px;}
@@ -1607,7 +1634,7 @@ textarea.fi-ta{resize:none;min-height:44px;line-height:1.35;font-family:inherit;
 
   </div>
 
-  <div style="margin-top:auto;padding:16px 24px 32px;text-align:center;font-size:11px;color:#d1d5db">FieldBid · Green Idea Insulation<br><span id="fbBuild" style="font-size:10px;color:#9ca3af">build v20261220-1000</span></div>
+  <div style="margin-top:auto;padding:16px 24px 32px;text-align:center;font-size:11px;color:#d1d5db">FieldBid · Green Idea Insulation<br><span id="fbBuild" style="font-size:10px;color:#9ca3af">build v20261220-1130</span></div>
 </div>
 
 <div id="field-app">
@@ -9433,6 +9460,7 @@ function generateOptionsPDF(pid,opts){
 }
 window.generateOptionsPDF=generateOptionsPDF;
 function _optPrepCompare(){
+  try{ phModeRow(); }catch(_pm){}
   var b=document.getElementById('estModeCompare'); if(!b) return;
   var pid=window._estPendingPid||(currentProj&&currentProj.id), ps=loadProjs(), p=null; for(var i=0;i<ps.length;i++){ if(ps[i].id===pid){ p=ps[i]; break; } }
   b.style.display=(p&&p.estOptions&&p.estOptions.list.length>=2)?'block':'none';
@@ -11546,15 +11574,15 @@ function phEstBarHtml(){
   var all=phEstAll(); if(!all.length) return '';
   var n=phFor(all,'est').length;
   return '<div class="ph-estbar"><div class="t">📄 Photos on the estimate: '+n+' of '+all.length+
-    '<small>'+(n===0?'None go to the client':(n===all.length?'All go to the client':'Tap a photo to pick one by one'))+'</small></div>'+
-    (n<all.length?'<button type="button" data-phall="1">All</button>':'')+
-    (n>0?'<button type="button" class="n" data-phall="0">None</button>':'')+
-    (_phUndo&&_phUndo.k==='est'?'<button type="button" class="u" data-phall="undo">↩ Undo</button>':'')+'</div>';
+    '<small>'+(n===0?'None go to the client':(n===all.length?'All go to the client':'Only the ones you picked'))+'</small></div>'+
+    (_phUndo&&_phUndo.k==='est'?'<button type="button" class="u" data-phall="undo">↩ Undo</button>':'')+
+    '<button type="button" data-phpick="1">📷 Choose</button></div>';
 }
 function phRefreshAll(){
   var ws=document.querySelectorAll('.ph-w');
   for(var i=0;i<ws.length;i++){ var im=ws[i].querySelector('img'); if(im) ws[i].className='ph-w'+phCls(im.getAttribute('src')); }
   var bar=document.getElementById('phEstBar'); if(bar) bar.innerHTML=phEstBarHtml();
+  phPickRefresh(); phModeRow();
   if(document.getElementById('lb')&&document.getElementById('lb').className==='lb on') lbRenderMarks();
   try{ renderFWO(); }catch(e){} try{ if(typeof renderEWO==='function') renderEWO(); }catch(e){}
 }
@@ -11565,6 +11593,77 @@ document.addEventListener('click',function(e){
   var all=phEstAll(); phBulk(all,'est',w==='1');
   if(typeof toast==='function') toast(w==='1'?'📄 All '+all.length+' photos go on the estimate':'📄 No photos on the estimate');
 });
+// ── Choose photos: every photo of the job in a grid, grouped by item; tap = on / off the estimate.
+// Only quoteInfo.photoMarks changes (same marks as the photo viewer) — the photos are never touched.
+function phPickGroups(){
+  var G=[], seen={};
+  function add(list,from){ for(var i=0;i<list.length;i++){ var o=list[i], ps=(o&&o.photos)||[], g={name:(o&&o.name)||(from==='a'?'Area':'Item'),from:from,ph:[]};
+    for(var j=0;j<ps.length;j++){ var sg=phSig(ps[j]); if(seen[sg]) continue; seen[sg]=1; g.ph.push(ps[j]); }
+    if(g.ph.length) G.push(g); } }
+  add(estItems||[],'i'); add(fieldAreas||[],'a');
+  return G;
+}
+var _ppGroups=[];
+function phPickHtml(){
+  var G=_ppGroups, all=[], h='', took=false;
+  for(var a=0;a<G.length;a++) all=all.concat(G[a].ph);
+  var n=phFor(all,'est').length;
+  h+='<div class="pp-top"><div class="c">'+n+' of '+all.length+' on the estimate<small>Tap a photo to put it on or take it off</small></div>'+
+    (_phUndo&&_phUndo.k==='est'?'<button type="button" class="pp-b u" data-pp="undo">↩ Undo</button>':'')+
+    (n<all.length?'<button type="button" class="pp-b" data-pp="all">All</button>':'')+
+    (n>0?'<button type="button" class="pp-b n" data-pp="none">None</button>':'')+'</div><div class="pp-list">';
+  for(var g=0;g<G.length;g++){ var gr=G[g], gn=phFor(gr.ph,'est').length;
+    if(gr.from==='a'&&!took){ took=true; h+='<div style="margin:18px 0 0;font-size:11px;font-weight:800;letter-spacing:.06em;color:var(--n-muted,#8b98a5)">ONLY IN THE TAKEOFF</div>'; }
+    h+='<div class="pp-g"><b>'+esc(gr.name)+' <small>· '+gn+'/'+gr.ph.length+'</small></b>'+
+      (gr.ph.length>1?'<button type="button" data-ppg="'+g+'" data-v="'+(gn<gr.ph.length?1:0)+'">'+(gn<gr.ph.length?'Select all':'Clear')+'</button>':'')+'</div><div class="pp-grid">';
+    for(var p=0;p<gr.ph.length;p++){ var on=phGet(gr.ph[p],'est');
+      h+='<button type="button" class="pp-ph'+(on?' on':'')+'" data-g="'+g+'" data-p="'+p+'"><img src="'+gr.ph[p]+'" alt="" loading="lazy"><i>'+(on?'✓':'')+'</i></button>'; }
+    h+='</div>'; }
+  if(!G.length) h+='<div style="padding:30px 10px;text-align:center;color:var(--n-muted,#8b98a5)">No photos in this job yet.</div>';
+  h+='</div>';
+  return h;
+}
+function phPickRefresh(){
+  var ov=document.getElementById('phPickOv'); if(!ov||ov.style.display!=='flex') return;
+  var body=document.getElementById('ppBody'), lst=body.querySelector('.pp-list'), y=lst?lst.scrollTop:0;
+  body.innerHTML=phPickHtml(); var l2=body.querySelector('.pp-list'); if(l2) l2.scrollTop=y;
+}
+function openPhotoPicker(){
+  _ppGroups=phPickGroups();
+  var ov=document.getElementById('phPickOv');
+  if(!ov){ ov=document.createElement('div'); ov.id='phPickOv'; ov.className='overlay';
+    ov.innerHTML='<div class="modal"><div class="mhandle"></div><div class="mtitle" style="margin-bottom:10px">📷 Photos on the estimate</div><div id="ppBody" style="display:flex;flex-direction:column;min-height:0;flex:1"></div><div class="pp-done"><button type="button" id="ppClose">Done</button></div></div>';
+    document.body.appendChild(ov);
+    ov.addEventListener('click',function(e){
+      if(e.target===ov||(e.target.closest&&e.target.closest('#ppClose'))){ closeOv('phPickOv'); return; }
+      var t=e.target.closest?e.target.closest('[data-pp],[data-ppg],.pp-ph'):null; if(!t) return;
+      if(t.hasAttribute('data-pp')){ var w=t.getAttribute('data-pp'); if(w==='undo'){ phUndoBulk(); return; }
+        var all=[]; for(var a=0;a<_ppGroups.length;a++) all=all.concat(_ppGroups[a].ph); phBulk(all,'est',w==='all'); return; }
+      if(t.hasAttribute('data-ppg')){ var gr=_ppGroups[+t.getAttribute('data-ppg')]; if(gr) phBulk(gr.ph,'est',t.getAttribute('data-v')==='1'); return; }
+      var g=_ppGroups[+t.getAttribute('data-g')], src=g&&g.ph[+t.getAttribute('data-p')]; if(!src) return;
+      _phUndo=null; phSet(src,'est',!phGet(src,'est')); phRefreshAll();
+    });
+  }
+  ov.classList.add('on'); ov.style.display='flex';
+  phPickRefresh();
+}
+window.openPhotoPicker=openPhotoPicker;
+document.addEventListener('click',function(e){ var b=e.target.closest?e.target.closest('[data-phpick]'):null; if(b) openPhotoPicker(); });
+// A line on the Estimate Format screen (Generate / Email): how many photos go, and a way to choose them.
+// Only for the open job — the marks of another job are not loaded here.
+function phModeRow(){
+  var ov=document.getElementById('estModeOverlay'); if(!ov) return;
+  var row=document.getElementById('estModePhotos');
+  var pid=window._estPendingPid, cur=(typeof currentProj!=='undefined'&&currentProj)?currentProj.id:null;
+  var all=(cur&&(!pid||pid===cur))?phEstAll():[];
+  if(!all.length){ if(row) row.style.display='none'; return; }
+  if(!row){ var host=document.getElementById('estModeLineItems'); if(!host||!host.parentNode) return;
+    row=document.createElement('button'); row.type='button'; row.id='estModePhotos'; row.className='em-ph'; row.setAttribute('data-phpick','1');
+    host.parentNode.insertBefore(row,host); }
+  var n=phFor(all,'est').length;
+  row.innerHTML='<span>📷 Photos on the estimate: '+n+' of '+all.length+'<small>'+(n?'These photos go to the client':'No photos go to the client')+'</small></span><em>Choose ›</em>';
+  row.style.display='flex';
+}
 function lbRenderMarks(){
   var src=window._lbSrc, box=document.getElementById('lbMarks'); if(!box||!src) return;
   var wo=phGet(src,'wo'), est=phGet(src,'est');
