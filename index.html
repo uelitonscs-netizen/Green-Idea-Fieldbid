@@ -1636,7 +1636,7 @@ textarea.fi-ta{resize:none;min-height:44px;line-height:1.35;font-family:inherit;
 
   </div>
 
-  <div style="margin-top:auto;padding:16px 24px 32px;text-align:center;font-size:11px;color:#d1d5db">FieldBid · Green Idea Insulation<br><span id="fbBuild" style="font-size:10px;color:#9ca3af">build v20261220-1200</span></div>
+  <div style="margin-top:auto;padding:16px 24px 32px;text-align:center;font-size:11px;color:#d1d5db">FieldBid · Green Idea Insulation<br><span id="fbBuild" style="font-size:10px;color:#9ca3af">build v20261222-0900</span></div>
 </div>
 
 <div id="field-app">
@@ -13270,7 +13270,7 @@ var COV_DEFS=[
   {g:'Spray foam', k:'cov_ocGal', label:'Open cell',        unit:'gal / set',     def:55}
 ];
 (function(){
-  var FG={11:162,13:113,15:60,19:55,21:49,25:65,30:58,38:32,49:24};   // R-30 = 58 (Ueliton)   // R-11/13/25 from the older table
+  var FG={11:162,13:113,15:60,19:55,21:49,25:65,30:58,38:32,49:49};   // R-30 = 58, R-49 = 49 (Ueliton)   // R-11/13/25 from the older table
   var MW={13:59,15:49,21:39,23:34,30:29.86};                           // R-30 from the older table
   for(var i=0;i<COV_FG_R.length;i++) COV_DEFS.push({g:'Fiberglass',k:'cov_fgR'+COV_FG_R[i],label:'Fiberglass R-'+COV_FG_R[i],unit:'sq ft / bag',def:FG[COV_FG_R[i]]});
   for(var j=0;j<COV_MW_R.length;j++) COV_DEFS.push({g:'Roxul',k:'cov_mwR'+COV_MW_R[j],label:'Roxul R-'+COV_MW_R[j],unit:'sq ft / bag',def:MW[COV_MW_R[j]]});
