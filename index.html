@@ -1651,7 +1651,7 @@ textarea.fi-ta{resize:none;min-height:44px;line-height:1.35;font-family:inherit;
 
   </div>
 
-  <div style="margin-top:auto;padding:16px 24px 32px;text-align:center;font-size:11px;color:#d1d5db">FieldBid · Green Idea Insulation<br><span id="fbBuild" style="font-size:10px;color:#9ca3af">build v20261222-1330</span></div>
+  <div style="margin-top:auto;padding:16px 24px 32px;text-align:center;font-size:11px;color:#d1d5db">FieldBid · Green Idea Insulation<br><span id="fbBuild" style="font-size:10px;color:#9ca3af">build v20261222-1430</span></div>
 </div>
 
 <div id="field-app">
@@ -8518,12 +8518,20 @@ function renderJobsList(){
   h+='<div class="jf-row js-sort"><span class="js-lbl">Sort</span><button type="button" class="jf'+(_JS==='worked'?' on':'')+'" data-act="jsort" data-v="worked">↻ Last worked</button><button type="button" class="jf'+(_JS==='created'?' on':'')+'" data-act="jsort" data-v="created">📅 Created</button></div>';
   var _jSelOn=!!window._jSel;
   h=h.replace(/<\/div>$/,'')+'<button type="button" class="jf jsel-btn'+(_jSelOn?' on':'')+'" data-act="jselect">'+(_jSelOn?'✕ Done':'☑ Select')+'</button></div>';
-  if(_jSelOn) h+='<div class="jsel-hint">Tap the estimates you want in ONE email, then tap 📧 Email together.</div>';
-  if(_SF==='signed') projs=projs.filter(function(p){ return !!p.signed; });
+  var _selAll=projs.slice(), _selAnchor=null, _selSib={};
+  if(_jSelOn){   // Select only works inside ONE client: list the clients with 2+ estimates; after the first pick, only that client
+    var _ks=Object.keys(window._jSel); for(var _a=0;_a<_selAll.length;_a++) if(_ks.length&&_selAll[_a].id===_ks[0]) _selAnchor=_selAll[_a];
+    for(var _x=0;_x<_selAll.length;_x++){ for(var _y=0;_y<_selAll.length;_y++){ if(_x!==_y&&_etSame(_selAll[_x],_selAll[_y])){ _selSib[_selAll[_x].id]=1; break; } } }
+    var _nm=_selAnchor?(_qClientClean?_qClientClean(_selAnchor.name):_selAnchor.name):'';
+    h+='<div class="jsel-hint">'+(_selAnchor?'Showing only <b>'+esc(_nm)+'</b>. Tick the ones for ONE email, then tap 📧 Email together.':'Pick a client\'s estimate — only clients with 2 or more estimates are shown.')+'</div>';
+    if(!Object.keys(_selSib).length) h+='<div style="text-align:center;padding:24px 16px;color:var(--n-muted,#5c6862);font-size:13px">No client has 2 or more estimates yet.</div>';
+  }
+  if(_jSelOn){ projs=_selAll.filter(function(p){ return _selAnchor?(p.id===_selAnchor.id||_etSame(_selAnchor,p)):!!_selSib[p.id]; }); }
+  else if(_SF==='signed') projs=projs.filter(function(p){ return !!p.signed; });
   else if(_SF!=='all') projs=projs.filter(function(p){ return (p.estStatus||'none')===_SF; });
   projs=_sortJobs(projs,_JS);
   // Signed: newest signature first
-  if(_SF==='signed') projs.sort(function(a,b){ return (Date.parse(b.signed.date||'')||0)-(Date.parse(a.signed.date||'')||0); });
+  if(_SF==='signed'&&!_jSelOn) projs.sort(function(a,b){ return (Date.parse(b.signed.date||'')||0)-(Date.parse(a.signed.date||'')||0); });
   if(!projs.length) h+='<div style="text-align:center;padding:30px 20px;color:#4d5560;font-size:13px">No jobs with this status.</div>';
   var _STL={none:'Draft',sent:'Sent',approved:'Approved',rejected:'Rejected'};
   for(var i=0; i<projs.length; i++){
@@ -8592,7 +8600,10 @@ function _bindJobsList(container){
     if(window._jSel&&newContainer.id==='jobsList'){
       if(e.target.closest&&e.target.closest('[data-act="filter"],[data-act="jsort"]')){ /* filters still work */ }
       else { var cd=e.target.closest?e.target.closest('.jc'):null; if(!cd) return; var id=cd.getAttribute('data-pid'); if(!id) return;
+        var before=Object.keys(window._jSel).length;
         if(window._jSel[id]) delete window._jSel[id]; else window._jSel[id]=1;
+        var after=Object.keys(window._jSel).length;
+        if((before===0)!==(after===0)){ renderJobsList(); return; }   // first pick / last unpick: the list changes (one client / all clients)
         var on=!!window._jSel[id]; cd.classList.toggle('jc-on',on); var ck=cd.querySelector('.jc-ck'); if(ck) ck.textContent=on?'✓':'';
         _jSelBar(); return; } }
     var btn = e.target;
