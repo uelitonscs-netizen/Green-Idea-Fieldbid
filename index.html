@@ -1636,7 +1636,7 @@ textarea.fi-ta{resize:none;min-height:44px;line-height:1.35;font-family:inherit;
 
   </div>
 
-  <div style="margin-top:auto;padding:16px 24px 32px;text-align:center;font-size:11px;color:#d1d5db">FieldBid · Green Idea Insulation<br><span id="fbBuild" style="font-size:10px;color:#9ca3af">build v20261222-0930</span></div>
+  <div style="margin-top:auto;padding:16px 24px 32px;text-align:center;font-size:11px;color:#d1d5db">FieldBid · Green Idea Insulation<br><span id="fbBuild" style="font-size:10px;color:#9ca3af">build v20261222-1100</span></div>
 </div>
 
 <div id="field-app">
@@ -9186,7 +9186,8 @@ function _n5Bring(){
     var q=Math.ceil(r.qty*10-1e-9)/10; h+='<div class="n5b"><span>'+esc(r.label)+'</span><b>≈ '+q+' '+esc(r.unit||'')+(r.gal?' · '+r.gal+' gal':'')+'</b></div>'; }
   var _as=[]; try{ _as=computeMaterialUsage(estItems||[]).assumed||[]; }catch(e){}
   var asH=''; for(var a=0;a<_as.length;a++) asH+='<div class="n5b-a">* '+esc(_as[a])+'</div>';
-  return h?h+asH+'<div class="n5b-n">From your Coverage settings · round up on site</div>':'';
+  var _avN=0; try{ var _ak=(covAvgAll().k)||{}; for(var _z in _ak) _avN++; }catch(e){}
+  return h?h+asH+'<div class="n5b-n">'+(_avN?'Bags: average of what you bought (WorkLog) or your Coverage settings':'From your Coverage settings')+' · round up on site</div>':'';
 }
 function n6Bring(){
   var it=document.getElementById('ep-items'); if(!it) return;
@@ -11959,10 +11960,12 @@ function buildCovSettings(){
       else if(grp==='Cellulose dense'){ h+=sub('Dense pack (parede) · sq ft por saco'); inSub=true; }
       else h+='<div style="padding:12px 14px 4px;font-size:10.5px;font-weight:800;letter-spacing:.08em;color:#38bdf8">'+grp.toUpperCase()+'</div>';
     }
-    var lbl=d.label.replace(/^Cellulose (loose|dense) /,'');
+    var lbl=d.label.replace(/^Cellulose (loose|dense) /,''), av=covAvg(d.k), avTxt='';
+    if(av&&av.sf>0){ var szs=[]; for(var z in av.sizes) szs.push(z); szs.sort(function(x,y){return x-y;});
+      avTxt='<div style="font-size:11px;margin-top:2px;color:'+(v>0?'#7d8590':'#3fb950')+'">📊 média dos seus trabalhos: <b>'+av.sf+'</b> ('+av.bags+' bags em '+av.jobs+' trabalho'+(av.jobs!==1?'s':'')+(szs.length>1?' · sacos de '+szs.join(', '):'')+')'+(v>0?' — não usada, vale o seu número':'')+'</div>'; }
     h+='<div class="st-row"><div><div class="st-lbl">'+lbl+'</div><div style="font-size:11px;color:#7d8590;margin-top:2px">'+d.unit+
-       (v>0&&d.def?' · fábrica '+d.def+' · <a href="#" data-cov-reset="'+d.k+'" style="color:#38bdf8">voltar</a>':'')+'</div></div>'+
-       '<input class="st-inp cov-in" data-k="'+d.k+'" type="text" inputmode="decimal" placeholder="'+(d.def||'—')+'" value="'+(v>0?v:'')+'" style="width:84px'+(v>0?';border-color:#38bdf8;color:#7dd3fc':'')+'"></div>';
+       (v>0&&d.def?' · fábrica '+d.def+' · <a href="#" data-cov-reset="'+d.k+'" style="color:#38bdf8">voltar</a>':'')+'</div>'+avTxt+'</div>'+
+       '<input class="st-inp cov-in" data-k="'+d.k+'" type="text" inputmode="decimal" placeholder="'+((av&&av.sf>0)?av.sf:(d.def||'—'))+'" value="'+(v>0?v:'')+'" style="width:84px'+(v>0?';border-color:#38bdf8;color:#7dd3fc':'')+'"></div>';
   }
   if(inSub) h+='</details>';
   box.innerHTML=h;
@@ -11982,7 +11985,7 @@ window.buildCovSettings=buildCovSettings; try{ buildCovSettings(); }catch(e){}
 (function(){
   var head=document.getElementById('covHead'), body=document.getElementById('covBody'), chev=document.getElementById('covChev');
   if(!head||!body) return;
-  head.addEventListener('click',function(){ var open=body.style.display!=='none'; body.style.display=open?'none':'block'; if(chev) chev.style.transform=open?'':'rotate(180deg)'; });
+  head.addEventListener('click',function(){ var open=body.style.display!=='none'; body.style.display=open?'none':'block'; if(chev) chev.style.transform=open?'':'rotate(180deg)'; if(!open){ try{ covAvgRefresh(false); }catch(e){} } });
 })();
 
 document.getElementById('feSaveBtn').addEventListener('click',function(){
@@ -13286,8 +13289,55 @@ window.COV_DEFS=COV_DEFS;
 function covDef(k){ for(var i=0;i<COV_DEFS.length;i++){ if(COV_DEFS[i].k===k) return COV_DEFS[i].def; } return 0; }
 function covGet(k){
   var mc=(typeof loadMatCost==='function')?loadMatCost():(window.matCost||{});
-  var v=Number(mc&&mc[k]); return v>0?v:covDef(k);
+  var v=Number(mc&&mc[k]); if(v>0) return v;                       // 1. typed by hand in Settings
+  var av=covAvg(k); if(av&&av.sf>0) return av.sf;                   // 2. average of the bags really bought (WorkLog)
+  return covDef(k);                                                // 3. factory table
 }
+// ── Average coverage from WorkLog: the material expenses logged with a bag size ("· 48 sf/bag").
+// Weighted by the number of bags. Read only — nothing is written to WorkLog. Cached in fb6_covAvg.
+var _covAvgC=null;
+function covAvgAll(){ if(_covAvgC) return _covAvgC; try{ _covAvgC=JSON.parse(localStorage.getItem('fb6_covAvg')||'null')||{}; }catch(e){ _covAvgC={}; } return _covAvgC; }
+function covAvg(k){ var a=covAvgAll(); return (a.k&&a.k[k])||null; }
+window.covAvg=covAvg;
+// Same reading as WorkLog (wlSkuUsage): leading number = bags, "R-49" = R-value, "48 sf/bag" = bag size.
+function _covBagSf(d){ var m=d.match(/(\d{2,3}(?:\.\d+)?)\s*(?:sq\.?\s*ft|sqft|sf)\s*(?:\/|per|a)?\s*(?:bag)?/); if(m){ var v=parseFloat(m[1]); if(v>=20&&v<=200) return v; }
+  return 0; }   // only a bag size that was written ("48 sf/bag") — not guessed from the batt width
+function _covAvgFrom(list){
+  var MW=['roxul','mineral wool','mineralwool','rockwool','rock wool','stone wool','comfortbatt'], FG=['fiberglass','fiber glass','fibre glass','fibreglass','batt'];
+  var acc={};
+  for(var i=0;i<list.length;i++){ var x=list[i]||{}, d=String(x.desc||'').toLowerCase();
+    var isMw=false, isFg=false; for(var a=0;a<MW.length;a++) if(d.indexOf(MW[a])>=0) isMw=true;
+    if(!isMw) for(var b=0;b<FG.length;b++) if(d.indexOf(FG[b])>=0) isFg=true;
+    if(!isMw&&!isFg) continue;
+    var q=parseFloat((d.match(/^\s*([\d.]+)/)||[0,0])[1])||0, rm=d.match(/\br[\s-]?(\d{2})\b/), r=rm?parseInt(rm[1],10):0, sf=_covBagSf(d);
+    if(!(q>0&&q<1000)||!r||!sf) continue;
+    var lst=isMw?COV_MW_R:COV_FG_R; if(lst.indexOf(r)<0) continue;
+    var k=(isMw?'cov_mwR':'cov_fgR')+r, o=acc[k]||(acc[k]={b:0,t:0,j:{},sz:{}});
+    o.b+=q; o.t+=q*sf; if(x.projectId) o.j[x.projectId]=1; o.sz[sf]=(o.sz[sf]||0)+q; }
+  var out={};
+  for(var k2 in acc){ var o2=acc[k2]; if(!(o2.b>0)) continue;
+    out[k2]={sf:Math.round(o2.t/o2.b*100)/100, bags:Math.round(o2.b*10)/10, jobs:Object.keys(o2.j).length, sizes:o2.sz}; }
+  return out;
+}
+var _covAvgBusy=false;
+function covAvgRefresh(force,cb){
+  var a=covAvgAll(); if(!force&&a.at&&Date.now()-a.at<12*3600*1000){ if(cb) cb(true); return; }
+  if(_covAvgBusy){ if(cb) cb(false); return; }
+  try{ if(typeof db==='undefined'||!db||!db.collection){ if(cb) cb(false); return; } }catch(e){ if(cb) cb(false); return; }
+  _covAvgBusy=true;
+  var since=new Date(Date.now()-365*864e5).toISOString().slice(0,10);   // last 12 months of purchases
+  db.collection('projectExpenses').where('date','>=',since).get().then(function(snap){
+    var L=[]; snap.forEach(function(d){ L.push(d.data()||{}); });
+    var nw={at:Date.now(),k:_covAvgFrom(L)}; _covAvgBusy=false;
+    var changed=JSON.stringify(a.k||{})!==JSON.stringify(nw.k);
+    try{ localStorage.setItem('fb6_covAvg',JSON.stringify(nw)); }catch(e){}
+    _covAvgC=nw;
+    if(changed){ try{ buildCovSettings(); }catch(e){} try{ if(typeof renderEst==='function') renderEst(); }catch(e){} }
+    if(cb) cb(true);
+  }).catch(function(){ _covAvgBusy=false; if(cb) cb(false); });
+}
+window.covAvgRefresh=covAvgRefresh;
+setTimeout(function(){ covAvgRefresh(false); },30000);   // after the startup sync, not competing with it
 function covNearest(prefix,list,r){
   var rv=Math.round(parseFloat(r)||0), best=list[0];
   for(var i=0;i<list.length;i++){ if(Math.abs(list[i]-rv)<Math.abs(best-rv)) best=list[i]; }
