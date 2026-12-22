@@ -1203,6 +1203,21 @@ body.n5-bar #est-app .page{padding-bottom:170px;}
 .n5b-a{font-size:11.5px;color:var(--n-amber);margin-top:4px;}
 
 .js-sort{align-items:center;margin-top:-2px;}
+.js-sort .jsel-btn{margin-left:auto;}
+.js-sort .jsel-btn.on{background:var(--n-blue,#2453b8)!important;color:#fff!important;border-color:var(--n-blue,#2453b8)!important;}
+.jsel-hint{font-size:12.5px;color:var(--n-muted,#5c6862);margin:-4px 2px 10px;}
+.jc.jc-sel{position:relative;}
+.jc.jc-sel .jc-act,.jc.jc-sel .jc-tog,.jc.jc-sel .jc-inv{opacity:.35;pointer-events:none;}
+.jc-ck{position:absolute;top:10px;right:10px;width:30px;height:30px;border-radius:9px;border:2px solid var(--n-muted,#8b98a5);background:var(--n-surface,#fff);display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:900;color:#fff;z-index:2;}
+.jc.jc-sel .jc-st{visibility:hidden;}
+.jc.jc-sel.jc-on{border:2px solid var(--n-blue,#2453b8)!important;box-shadow:0 0 0 3px rgba(36,83,184,.18)!important;}
+.jc.jc-sel.jc-on .jc-ck{background:var(--n-blue,#2453b8);border-color:var(--n-blue,#2453b8);}
+#jSelBar{display:none;position:fixed;left:12px;right:12px;bottom:calc(72px + env(safe-area-inset-bottom,0px));z-index:86;background:#14201a;color:#fff;border-radius:16px;padding:10px 12px 10px 14px;align-items:center;gap:8px;box-shadow:0 8px 24px rgba(0,0,0,.3);}
+#jSelBar span{flex:1;font-size:13.5px;font-weight:700;}
+#jSelBar button{border:none;border-radius:12px;padding:11px 14px;font-weight:800;font-size:14px;cursor:pointer;}
+#jSelBar .go{background:#2f8f4c;color:#fff;} #jSelBar .go[disabled]{opacity:.45;}
+#jSelBar .x{background:rgba(255,255,255,.12);color:#fff;}
+@media(min-width:700px){#jSelBar{left:50%;right:auto;transform:translateX(-50%);width:640px;}}
 .js-lbl{font-size:11px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:var(--n-muted,#7d8590);margin-right:2px;}
 .nh-sort{display:flex;gap:6px;padding:0 20px 8px;}
 .nh-sort button{border:1px solid var(--n-border);background:var(--n-surface);color:var(--n-muted);border-radius:999px;padding:5px 11px;font-size:12px;font-weight:700;font-family:var(--n-font-m);}
@@ -1636,7 +1651,7 @@ textarea.fi-ta{resize:none;min-height:44px;line-height:1.35;font-family:inherit;
 
   </div>
 
-  <div style="margin-top:auto;padding:16px 24px 32px;text-align:center;font-size:11px;color:#d1d5db">FieldBid · Green Idea Insulation<br><span id="fbBuild" style="font-size:10px;color:#9ca3af">build v20261222-1200</span></div>
+  <div style="margin-top:auto;padding:16px 24px 32px;text-align:center;font-size:11px;color:#d1d5db">FieldBid · Green Idea Insulation<br><span id="fbBuild" style="font-size:10px;color:#9ca3af">build v20261222-1330</span></div>
 </div>
 
 <div id="field-app">
@@ -8501,6 +8516,9 @@ function renderJobsList(){
   h+='</div>';
   var _JS='worked'; try{ _JS=localStorage.getItem('fb6_jobsSort')||'worked'; }catch(e){}
   h+='<div class="jf-row js-sort"><span class="js-lbl">Sort</span><button type="button" class="jf'+(_JS==='worked'?' on':'')+'" data-act="jsort" data-v="worked">↻ Last worked</button><button type="button" class="jf'+(_JS==='created'?' on':'')+'" data-act="jsort" data-v="created">📅 Created</button></div>';
+  var _jSelOn=!!window._jSel;
+  h=h.replace(/<\/div>$/,'')+'<button type="button" class="jf jsel-btn'+(_jSelOn?' on':'')+'" data-act="jselect">'+(_jSelOn?'✕ Done':'☑ Select')+'</button></div>';
+  if(_jSelOn) h+='<div class="jsel-hint">Tap the estimates you want in ONE email, then tap 📧 Email together.</div>';
   if(_SF==='signed') projs=projs.filter(function(p){ return !!p.signed; });
   else if(_SF!=='all') projs=projs.filter(function(p){ return (p.estStatus||'none')===_SF; });
   projs=_sortJobs(projs,_JS);
@@ -8518,7 +8536,8 @@ function renderJobsList(){
     var estStatus = p.estStatus||'none';
     var stTxt = _STL[estStatus]||'Draft';
     if(estStatus==='sent'&&p.estSentDate){ var _sd=String(p.estSentDate).split('/'); stTxt+=' · '+(_sd.length>=2?_sd[0]+'/'+_sd[1]:p.estSentDate); }
-    h += '<div class="jc'+(isActive?' active':'')+'" data-pid="'+p.id+'">';
+    var _sOn=!!(window._jSel&&window._jSel[p.id]);
+    h += '<div class="jc'+(isActive?' active':'')+(window._jSel?' jc-sel'+(_sOn?' jc-on':''):'')+'" data-pid="'+p.id+'">'+(window._jSel?'<span class="jc-ck">'+(_sOn?'✓':'')+'</span>':'');
     if(p.signed) stTxt+=' ✍️';
     var _oc=null; if(p.estOptions&&p.estOptions.list){ for(var _oi=0;_oi<p.estOptions.list.length;_oi++){ if(p.estOptions.list[_oi].id===p.estOptions.chosen) _oc=p.estOptions.list[_oi].label; } }
     var _jt=(window._qTitleOf?_qTitleOf(p):''), _jn=_jt&&!String((p.quoteInfo||{}).title||'').trim()?_qClientClean(p.name):p.name;
@@ -8542,15 +8561,40 @@ function renderJobsList(){
     h += '</div>';
   }
 
+  if(window._jSel) h+='<div style="height:84px"></div>';   // room for the selection bar
   container.innerHTML = h;
   _bindJobsList(container);
+  _jSelBar();
 }
+// ── Select mode: pick by hand which estimates go together in one email ──
+function _jSelBar(){
+  var b=document.getElementById('jSelBar');
+  if(!window._jSel){ if(b) b.style.display='none'; return; }
+  if(!b){ b=document.createElement('div'); b.id='jSelBar'; document.body.appendChild(b);
+    b.addEventListener('click',function(e){ var t=e.target.closest?e.target.closest('button'):null; if(!t) return;
+      if(t.classList.contains('x')){ window._jSel=null; renderJobsList(); return; }
+      var ids=Object.keys(window._jSel||{}); if(ids.length<2){ toast('Pick at least 2 estimates'); return; }
+      window._jSel=null; renderJobsList(); openEmailTogether(ids[0],ids); }); }
+  var n=Object.keys(window._jSel).length;
+  b.innerHTML='<span>'+n+' selected</span><button type="button" class="x">Cancel</button><button type="button" class="go"'+(n<2?' disabled':'')+'>📧 Email together</button>';
+  b.style.display='flex';
+}
+// the bar only lives on the Jobs list: hide it when the list is not on screen
+setInterval(function(){ if(!window._jSel) return; var c=document.getElementById('jobsList'); if(!c||!c.offsetParent){ window._jSel=null; var b=document.getElementById('jSelBar'); if(b) b.style.display='none'; } },800);
 // One tap listener for the Jobs list — used by the normal list AND the panel lists (Follow up, To invoice, To collect).
 function _bindJobsList(container){
   // cloneNode removes all accumulated listeners, then add one clean listener
   var newContainer = container.cloneNode(true);
   container.parentNode.replaceChild(newContainer, container);
   newContainer.addEventListener('click', function(e) {
+    var _sb=e.target.closest?e.target.closest('[data-act="jselect"]'):null;
+    if(_sb){ window._jSel=window._jSel?null:{}; renderJobsList(); return; }
+    if(window._jSel&&newContainer.id==='jobsList'){
+      if(e.target.closest&&e.target.closest('[data-act="filter"],[data-act="jsort"]')){ /* filters still work */ }
+      else { var cd=e.target.closest?e.target.closest('.jc'):null; if(!cd) return; var id=cd.getAttribute('data-pid'); if(!id) return;
+        if(window._jSel[id]) delete window._jSel[id]; else window._jSel[id]=1;
+        var on=!!window._jSel[id]; cd.classList.toggle('jc-on',on); var ck=cd.querySelector('.jc-ck'); if(ck) ck.textContent=on?'✓':'';
+        _jSelBar(); return; } }
     var btn = e.target;
     while(btn && btn !== newContainer) {
       if(btn.tagName === 'BUTTON' && btn.getAttribute('data-act')) break;
@@ -8699,12 +8743,16 @@ function _etSameSite(a,b){ var sa=_etSite(a), sb=_etSite(b); if(!sa||!sb) return
 // The "Email together" suggestion only groups estimates of the same client AT THE SAME ADDRESS
 function _etGroup(p){ var L=_etAll(), out=[]; for(var i=0;i<L.length;i++){ var q=L[i]; if(q.id!==p.id&&(q.estItems||[]).length&&_etSame(p,q)&&_etSameSite(p,q)) out.push(q); } return out; }
 function _etMoney(n){ return '$'+Math.round(Number(n)||0).toLocaleString('en-US'); }
-function openEmailTogether(pid){
+function openEmailTogether(pid,pre){
   _etCache.t=0;
   var L=_etAll(), me=null; for(var i=0;i<L.length;i++) if(L[i].id===pid){ me=L[i]; break; }
   if(!me){ toast('Job not found','err'); return; }
   var grp=_etGroup(me), sel={}; sel[me.id]=true; for(var g=0;g<grp.length;g++) sel[grp[g].id]=true;
-  var sameCl=[]; for(var s2=0;s2<L.length;s2++){ var o=L[s2]; if(o.id!==me.id&&(o.estItems||[]).length&&_etSame(me,o)&&!_etSameSite(me,o)) sameCl.push(o); }
+  if(pre&&pre.length){   // picked by hand on the Jobs list: exactly those, in that order
+    sel={}; var g2=[]; for(var pi=0;pi<pre.length;pi++){ sel[pre[pi]]=true; if(pre[pi]===me.id) continue; for(var li=0;li<L.length;li++) if(L[li].id===pre[pi]){ g2.push(L[li]); break; } }
+    for(var gi=0;gi<grp.length;gi++) if(!sel[grp[gi].id]) g2.push(grp[gi]);
+    grp=g2; }
+  var sameCl=[]; for(var s2=0;s2<L.length;s2++){ var o=L[s2]; if(o.id!==me.id&&(o.estItems||[]).length&&_etSame(me,o)&&!_etSameSite(me,o)){ var dup=false; for(var dg=0;dg<grp.length;dg++) if(grp[dg].id===o.id) dup=true; if(!dup) sameCl.push(o); } }
   var showAll=false, totalOnly=false;
   var ov=document.getElementById('etOv'); if(!ov){ ov=document.createElement('div'); ov.id='etOv'; ov.className='overlay'; document.body.appendChild(ov); }
   function row(p){ var on=!!sel[p.id], t=window.projectEstimateTotal?projectEstimateTotal(p):0, q=(p.quoteInfo&&p.quoteInfo.quoteNum)?' · #'+p.quoteInfo.quoteNum:'';
