@@ -1203,6 +1203,21 @@ body.n5-bar #est-app .page{padding-bottom:170px;}
 .n5b-a{font-size:11.5px;color:var(--n-amber);margin-top:4px;}
 
 .js-sort{align-items:center;margin-top:-2px;}
+.js-sort .jsel-btn{margin-left:auto;}
+.js-sort .jsel-btn.on{background:var(--n-blue,#2453b8)!important;color:#fff!important;border-color:var(--n-blue,#2453b8)!important;}
+.jsel-hint{font-size:12.5px;color:var(--n-muted,#5c6862);margin:-4px 2px 10px;}
+.jc.jc-sel{position:relative;}
+.jc.jc-sel .jc-act,.jc.jc-sel .jc-tog,.jc.jc-sel .jc-inv{opacity:.35;pointer-events:none;}
+.jc-ck{position:absolute;top:10px;right:10px;width:30px;height:30px;border-radius:9px;border:2px solid var(--n-muted,#8b98a5);background:var(--n-surface,#fff);display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:900;color:#fff;z-index:2;}
+.jc.jc-sel .jc-st{visibility:hidden;}
+.jc.jc-sel.jc-on{border:2px solid var(--n-blue,#2453b8)!important;box-shadow:0 0 0 3px rgba(36,83,184,.18)!important;}
+.jc.jc-sel.jc-on .jc-ck{background:var(--n-blue,#2453b8);border-color:var(--n-blue,#2453b8);}
+#jSelBar{display:none;position:fixed;left:12px;right:12px;bottom:calc(72px + env(safe-area-inset-bottom,0px));z-index:86;background:#14201a;color:#fff;border-radius:16px;padding:10px 12px 10px 14px;align-items:center;gap:8px;box-shadow:0 8px 24px rgba(0,0,0,.3);}
+#jSelBar span{flex:1;font-size:13.5px;font-weight:700;}
+#jSelBar button{border:none;border-radius:12px;padding:11px 14px;font-weight:800;font-size:14px;cursor:pointer;}
+#jSelBar .go{background:#2f8f4c;color:#fff;} #jSelBar .go[disabled]{opacity:.45;}
+#jSelBar .x{background:rgba(255,255,255,.12);color:#fff;}
+@media(min-width:700px){#jSelBar{left:50%;right:auto;transform:translateX(-50%);width:640px;}}
 .js-lbl{font-size:11px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:var(--n-muted,#7d8590);margin-right:2px;}
 .nh-sort{display:flex;gap:6px;padding:0 20px 8px;}
 .nh-sort button{border:1px solid var(--n-border);background:var(--n-surface);color:var(--n-muted);border-radius:999px;padding:5px 11px;font-size:12px;font-weight:700;font-family:var(--n-font-m);}
@@ -1636,7 +1651,7 @@ textarea.fi-ta{resize:none;min-height:44px;line-height:1.35;font-family:inherit;
 
   </div>
 
-  <div style="margin-top:auto;padding:16px 24px 32px;text-align:center;font-size:11px;color:#d1d5db">FieldBid · Green Idea Insulation<br><span id="fbBuild" style="font-size:10px;color:#9ca3af">build v20261220-1200</span></div>
+  <div style="margin-top:auto;padding:16px 24px 32px;text-align:center;font-size:11px;color:#d1d5db">FieldBid · Green Idea Insulation<br><span id="fbBuild" style="font-size:10px;color:#9ca3af">build v20261222-1430</span></div>
 </div>
 
 <div id="field-app">
@@ -8501,11 +8516,22 @@ function renderJobsList(){
   h+='</div>';
   var _JS='worked'; try{ _JS=localStorage.getItem('fb6_jobsSort')||'worked'; }catch(e){}
   h+='<div class="jf-row js-sort"><span class="js-lbl">Sort</span><button type="button" class="jf'+(_JS==='worked'?' on':'')+'" data-act="jsort" data-v="worked">↻ Last worked</button><button type="button" class="jf'+(_JS==='created'?' on':'')+'" data-act="jsort" data-v="created">📅 Created</button></div>';
-  if(_SF==='signed') projs=projs.filter(function(p){ return !!p.signed; });
+  var _jSelOn=!!window._jSel;
+  h=h.replace(/<\/div>$/,'')+'<button type="button" class="jf jsel-btn'+(_jSelOn?' on':'')+'" data-act="jselect">'+(_jSelOn?'✕ Done':'☑ Select')+'</button></div>';
+  var _selAll=projs.slice(), _selAnchor=null, _selSib={};
+  if(_jSelOn){   // Select only works inside ONE client: list the clients with 2+ estimates; after the first pick, only that client
+    var _ks=Object.keys(window._jSel); for(var _a=0;_a<_selAll.length;_a++) if(_ks.length&&_selAll[_a].id===_ks[0]) _selAnchor=_selAll[_a];
+    for(var _x=0;_x<_selAll.length;_x++){ for(var _y=0;_y<_selAll.length;_y++){ if(_x!==_y&&_etSame(_selAll[_x],_selAll[_y])){ _selSib[_selAll[_x].id]=1; break; } } }
+    var _nm=_selAnchor?(_qClientClean?_qClientClean(_selAnchor.name):_selAnchor.name):'';
+    h+='<div class="jsel-hint">'+(_selAnchor?'Showing only <b>'+esc(_nm)+'</b>. Tick the ones for ONE email, then tap 📧 Email together.':'Pick a client\'s estimate — only clients with 2 or more estimates are shown.')+'</div>';
+    if(!Object.keys(_selSib).length) h+='<div style="text-align:center;padding:24px 16px;color:var(--n-muted,#5c6862);font-size:13px">No client has 2 or more estimates yet.</div>';
+  }
+  if(_jSelOn){ projs=_selAll.filter(function(p){ return _selAnchor?(p.id===_selAnchor.id||_etSame(_selAnchor,p)):!!_selSib[p.id]; }); }
+  else if(_SF==='signed') projs=projs.filter(function(p){ return !!p.signed; });
   else if(_SF!=='all') projs=projs.filter(function(p){ return (p.estStatus||'none')===_SF; });
   projs=_sortJobs(projs,_JS);
   // Signed: newest signature first
-  if(_SF==='signed') projs.sort(function(a,b){ return (Date.parse(b.signed.date||'')||0)-(Date.parse(a.signed.date||'')||0); });
+  if(_SF==='signed'&&!_jSelOn) projs.sort(function(a,b){ return (Date.parse(b.signed.date||'')||0)-(Date.parse(a.signed.date||'')||0); });
   if(!projs.length) h+='<div style="text-align:center;padding:30px 20px;color:#4d5560;font-size:13px">No jobs with this status.</div>';
   var _STL={none:'Draft',sent:'Sent',approved:'Approved',rejected:'Rejected'};
   for(var i=0; i<projs.length; i++){
@@ -8518,14 +8544,15 @@ function renderJobsList(){
     var estStatus = p.estStatus||'none';
     var stTxt = _STL[estStatus]||'Draft';
     if(estStatus==='sent'&&p.estSentDate){ var _sd=String(p.estSentDate).split('/'); stTxt+=' · '+(_sd.length>=2?_sd[0]+'/'+_sd[1]:p.estSentDate); }
-    h += '<div class="jc'+(isActive?' active':'')+'" data-pid="'+p.id+'">';
+    var _sOn=!!(window._jSel&&window._jSel[p.id]);
+    h += '<div class="jc'+(isActive?' active':'')+(window._jSel?' jc-sel'+(_sOn?' jc-on':''):'')+'" data-pid="'+p.id+'">'+(window._jSel?'<span class="jc-ck">'+(_sOn?'✓':'')+'</span>':'');
     if(p.signed) stTxt+=' ✍️';
     var _oc=null; if(p.estOptions&&p.estOptions.list){ for(var _oi=0;_oi<p.estOptions.list.length;_oi++){ if(p.estOptions.list[_oi].id===p.estOptions.chosen) _oc=p.estOptions.list[_oi].label; } }
     var _jt=(window._qTitleOf?_qTitleOf(p):''), _jn=_jt&&!String((p.quoteInfo||{}).title||'').trim()?_qClientClean(p.name):p.name;
       h += '<div class="jc-top"><div class="jc-name">'+esc(_jn)+(isActive?' <span class="jc-edit">EDITING</span>':'')+(_jt?'<div class="jc-title">'+esc(_jt)+'</div>':'')+'</div>'+
          '<button type="button" class="jc-st st-'+estStatus+'" data-act="stmenu" data-pid="'+p.id+'">'+stTxt+' ▾</button></div>';
     if(p.address){ h += '<div class="jc-addr">📍 '+esc(p.address)+'</div>'; }
-      var _eg=_etGroup(p); if(_eg.length) h += '<button type="button" class="jc-tog" data-act="emailtog" data-pid="'+p.id+'">🔗 '+(_eg.length+1)+' estimates at this address · <b>Email together</b></button>';
+      var _eg=_etGroup(p); if(_eg.length) h += '<button type="button" class="jc-tog" data-act="emailtog" data-pid="'+p.id+'">🔗 '+(_eg.length+1)+' estimates for this client · <b>Email together</b></button>';
     if(p.estOptions&&p.estOptions.list&&p.estOptions.list.length>1) h += '<div class="jc-opt">📊 '+p.estOptions.list.length+' options'+(_oc?' · chosen: <b>'+esc(_oc)+'</b>':' · none chosen yet')+'</div>';
     (function(){ var np=0, L=p.areas||[]; for(var z=0;z<L.length;z++) if(L[z].source==='plans'&&!L[z].siteCheckedAt) np++;
       if(np) h+='<div class="jc-wait">📐 From plans · not checked on site</div>'; else if(p.siteCheck){ var d=Math.round((p.siteCheck.fieldSF-p.siteCheck.planSF)*10)/10; h+='<div class="jc-seen">✅ Checked on site '+esc(new Date(p.siteCheck.at).toLocaleDateString('en-US'))+' · '+(d>0?'+':'')+esc(String(d.toLocaleString('en-US')))+' SF vs plans</div>'; } })();
@@ -8542,15 +8569,43 @@ function renderJobsList(){
     h += '</div>';
   }
 
+  if(window._jSel) h+='<div style="height:84px"></div>';   // room for the selection bar
   container.innerHTML = h;
   _bindJobsList(container);
+  _jSelBar();
 }
+// ── Select mode: pick by hand which estimates go together in one email ──
+function _jSelBar(){
+  var b=document.getElementById('jSelBar');
+  if(!window._jSel){ if(b) b.style.display='none'; return; }
+  if(!b){ b=document.createElement('div'); b.id='jSelBar'; document.body.appendChild(b);
+    b.addEventListener('click',function(e){ var t=e.target.closest?e.target.closest('button'):null; if(!t) return;
+      if(t.classList.contains('x')){ window._jSel=null; renderJobsList(); return; }
+      var ids=Object.keys(window._jSel||{}); if(ids.length<2){ toast('Pick at least 2 estimates'); return; }
+      window._jSel=null; renderJobsList(); openEmailTogether(ids[0],ids); }); }
+  var n=Object.keys(window._jSel).length;
+  b.innerHTML='<span>'+n+' selected</span><button type="button" class="x">Cancel</button><button type="button" class="go"'+(n<2?' disabled':'')+'>📧 Email together</button>';
+  b.style.display='flex';
+}
+// the bar only lives on the Jobs list: hide it when the list is not on screen
+setInterval(function(){ if(!window._jSel) return; var c=document.getElementById('jobsList'); if(!c||!c.offsetParent){ window._jSel=null; var b=document.getElementById('jSelBar'); if(b) b.style.display='none'; } },800);
 // One tap listener for the Jobs list — used by the normal list AND the panel lists (Follow up, To invoice, To collect).
 function _bindJobsList(container){
   // cloneNode removes all accumulated listeners, then add one clean listener
   var newContainer = container.cloneNode(true);
   container.parentNode.replaceChild(newContainer, container);
   newContainer.addEventListener('click', function(e) {
+    var _sb=e.target.closest?e.target.closest('[data-act="jselect"]'):null;
+    if(_sb){ window._jSel=window._jSel?null:{}; renderJobsList(); return; }
+    if(window._jSel&&newContainer.id==='jobsList'){
+      if(e.target.closest&&e.target.closest('[data-act="filter"],[data-act="jsort"]')){ /* filters still work */ }
+      else { var cd=e.target.closest?e.target.closest('.jc'):null; if(!cd) return; var id=cd.getAttribute('data-pid'); if(!id) return;
+        var before=Object.keys(window._jSel).length;
+        if(window._jSel[id]) delete window._jSel[id]; else window._jSel[id]=1;
+        var after=Object.keys(window._jSel).length;
+        if((before===0)!==(after===0)){ renderJobsList(); return; }   // first pick / last unpick: the list changes (one client / all clients)
+        var on=!!window._jSel[id]; cd.classList.toggle('jc-on',on); var ck=cd.querySelector('.jc-ck'); if(ck) ck.textContent=on?'✓':'';
+        _jSelBar(); return; } }
     var btn = e.target;
     while(btn && btn !== newContainer) {
       if(btn.tagName === 'BUTTON' && btn.getAttribute('data-act')) break;
@@ -8691,16 +8746,24 @@ function _etSame(a,b){
   return false;
 }
 // Same job site: the address, ignoring punctuation, case, state and ZIP ("2 Kimball Rd, Arlington MA 02474" = "2 kimball rd arlington")
-function _etSite(p){ var q=p.quoteInfo||{}; var a=String(q.address||p.address||'').toLowerCase().replace(/\b(ma|massachusetts|usa)\b/g,' ').replace(/\b\d{5}(-\d{4})?\b/g,' ').replace(/[^a-z0-9]+/g,' ').trim(); return a; }
-function _etSameSite(a,b){ var sa=_etSite(a), sb=_etSite(b); if(!sa||!sb) return false; if(sa===sb) return true; return (sa.length>=8&&sb.length>=8)&&(sa.indexOf(sb+' ')===0||sb.indexOf(sa+' ')===0); }
+var _etSuf={street:'st',road:'rd',avenue:'ave',av:'ave',drive:'dr',lane:'ln',court:'ct',place:'pl',boulevard:'blvd',terrace:'ter',circle:'cir',parkway:'pkwy',highway:'hwy',square:'sq',north:'n',south:'s',east:'e',west:'w'};
+function _etSite(p){ var q=p.quoteInfo||{}; var a=String(q.address||p.address||'').toLowerCase().replace(/\b(ma|massachusetts|usa)\b/g,' ').replace(/\b\d{5}(-\d{4})?\b/g,' ').replace(/[^a-z0-9]+/g,' ').trim();
+  return a.split(' ').map(function(w){ return _etSuf[w]||w; }).join(' '); }   // "35 Shaw Road" = "35 shaw rd"
+// Same job site. An estimate WITHOUT an address can't be told apart, so for the same client it counts as the same site.
+function _etSameSite(a,b){ var sa=_etSite(a), sb=_etSite(b); if(!sa||!sb) return true; if(sa===sb) return true; return (sa.length>=8&&sb.length>=8)&&(sa.indexOf(sb+' ')===0||sb.indexOf(sa+' ')===0); }
 // The "Email together" suggestion only groups estimates of the same client AT THE SAME ADDRESS
 function _etGroup(p){ var L=_etAll(), out=[]; for(var i=0;i<L.length;i++){ var q=L[i]; if(q.id!==p.id&&(q.estItems||[]).length&&_etSame(p,q)&&_etSameSite(p,q)) out.push(q); } return out; }
 function _etMoney(n){ return '$'+Math.round(Number(n)||0).toLocaleString('en-US'); }
-function openEmailTogether(pid){
+function openEmailTogether(pid,pre){
   _etCache.t=0;
   var L=_etAll(), me=null; for(var i=0;i<L.length;i++) if(L[i].id===pid){ me=L[i]; break; }
   if(!me){ toast('Job not found','err'); return; }
   var grp=_etGroup(me), sel={}; sel[me.id]=true; for(var g=0;g<grp.length;g++) sel[grp[g].id]=true;
+  if(pre&&pre.length){   // picked by hand on the Jobs list: exactly those, in that order
+    sel={}; var g2=[]; for(var pi=0;pi<pre.length;pi++){ sel[pre[pi]]=true; if(pre[pi]===me.id) continue; for(var li=0;li<L.length;li++) if(L[li].id===pre[pi]){ g2.push(L[li]); break; } }
+    for(var gi=0;gi<grp.length;gi++) if(!sel[grp[gi].id]) g2.push(grp[gi]);
+    grp=g2; }
+  var sameCl=[]; for(var s2=0;s2<L.length;s2++){ var o=L[s2]; if(o.id!==me.id&&(o.estItems||[]).length&&_etSame(me,o)&&!_etSameSite(me,o)){ var dup=false; for(var dg=0;dg<grp.length;dg++) if(grp[dg].id===o.id) dup=true; if(!dup) sameCl.push(o); } }
   var showAll=false, totalOnly=false;
   var ov=document.getElementById('etOv'); if(!ov){ ov=document.createElement('div'); ov.id='etOv'; ov.className='overlay'; document.body.appendChild(ov); }
   function row(p){ var on=!!sel[p.id], t=window.projectEstimateTotal?projectEstimateTotal(p):0, q=(p.quoteInfo&&p.quoteInfo.quoteNum)?' · #'+p.quoteInfo.quoteNum:'';
@@ -8710,7 +8773,8 @@ function openEmailTogether(pid){
     var n=0; for(var k in sel) if(sel[k]) n++;
     var h='<div class="modal" style="padding-bottom:22px"><div class="mhandle"></div><div class="mtitle">📧 Email together</div><div class="et-sub">One email and one PDF. Each estimate stays separate — no combined total.</div><div class="et-list">'+row(me);
     for(var a=0;a<grp.length;a++) h+=row(grp[a]);
-    if(showAll){ h+='<div class="et-h">Other jobs</div>'; for(var b=0;b<L.length;b++){ var q=L[b]; if(q.id===me.id||!(q.estItems||[]).length) continue; var inG=false; for(var c=0;c<grp.length;c++) if(grp[c].id===q.id) inG=true; if(!inG) h+=row(q); } }
+    if(sameCl.length){ h+='<div class="et-h">Same client · other address</div>'; for(var sc=0;sc<sameCl.length;sc++) h+=row(sameCl[sc]); }
+    if(showAll){ h+='<div class="et-h">Other jobs</div>'; for(var b=0;b<L.length;b++){ var q=L[b]; if(q.id===me.id||!(q.estItems||[]).length) continue; var inG=false; for(var c=0;c<grp.length;c++) if(grp[c].id===q.id) inG=true; for(var c2=0;c2<sameCl.length;c2++) if(sameCl[c2].id===q.id) inG=true; if(!inG) h+=row(q); } }
     else h+='<button type="button" class="et-more" id="etMore">+ Add another job</button>';
     h+='</div><div class="et-h">Format</div><div class="et-fmt"><button type="button" data-f="items" class="'+(!totalOnly?'on':'')+'">📋 Line items + total</button><button type="button" data-f="total" class="'+(totalOnly?'on':'')+'">💰 Total only</button></div>'+
       '<div class="et-btns"><button type="button" class="et-cancel" id="etCancel">Cancel</button><button type="button" class="et-go" id="etGo"'+(n<1?' disabled':'')+'>Create email ('+n+')</button></div></div>';
@@ -9186,7 +9250,8 @@ function _n5Bring(){
     var q=Math.ceil(r.qty*10-1e-9)/10; h+='<div class="n5b"><span>'+esc(r.label)+'</span><b>≈ '+q+' '+esc(r.unit||'')+(r.gal?' · '+r.gal+' gal':'')+'</b></div>'; }
   var _as=[]; try{ _as=computeMaterialUsage(estItems||[]).assumed||[]; }catch(e){}
   var asH=''; for(var a=0;a<_as.length;a++) asH+='<div class="n5b-a">* '+esc(_as[a])+'</div>';
-  return h?h+asH+'<div class="n5b-n">From your Coverage settings · round up on site</div>':'';
+  var _avN=0; try{ var _ak=(covAvgAll().k)||{}; for(var _z in _ak) _avN++; }catch(e){}
+  return h?h+asH+'<div class="n5b-n">'+(_avN?'Bags: average of what you bought (WorkLog) or your Coverage settings':'From your Coverage settings')+' · round up on site</div>':'';
 }
 function n6Bring(){
   var it=document.getElementById('ep-items'); if(!it) return;
@@ -11959,10 +12024,12 @@ function buildCovSettings(){
       else if(grp==='Cellulose dense'){ h+=sub('Dense pack (parede) · sq ft por saco'); inSub=true; }
       else h+='<div style="padding:12px 14px 4px;font-size:10.5px;font-weight:800;letter-spacing:.08em;color:#38bdf8">'+grp.toUpperCase()+'</div>';
     }
-    var lbl=d.label.replace(/^Cellulose (loose|dense) /,'');
+    var lbl=d.label.replace(/^Cellulose (loose|dense) /,''), av=covAvg(d.k), avTxt='';
+    if(av&&av.sf>0){ var szs=[]; for(var z in av.sizes) szs.push(z); szs.sort(function(x,y){return x-y;});
+      avTxt='<div style="font-size:11px;margin-top:2px;color:'+(v>0?'#7d8590':'#3fb950')+'">📊 média dos seus trabalhos: <b>'+av.sf+'</b> ('+av.bags+' bags em '+av.jobs+' trabalho'+(av.jobs!==1?'s':'')+(szs.length>1?' · sacos de '+szs.join(', '):'')+')'+(v>0?' — não usada, vale o seu número':'')+'</div>'; }
     h+='<div class="st-row"><div><div class="st-lbl">'+lbl+'</div><div style="font-size:11px;color:#7d8590;margin-top:2px">'+d.unit+
-       (v>0&&d.def?' · fábrica '+d.def+' · <a href="#" data-cov-reset="'+d.k+'" style="color:#38bdf8">voltar</a>':'')+'</div></div>'+
-       '<input class="st-inp cov-in" data-k="'+d.k+'" type="text" inputmode="decimal" placeholder="'+(d.def||'—')+'" value="'+(v>0?v:'')+'" style="width:84px'+(v>0?';border-color:#38bdf8;color:#7dd3fc':'')+'"></div>';
+       (v>0&&d.def?' · fábrica '+d.def+' · <a href="#" data-cov-reset="'+d.k+'" style="color:#38bdf8">voltar</a>':'')+'</div>'+avTxt+'</div>'+
+       '<input class="st-inp cov-in" data-k="'+d.k+'" type="text" inputmode="decimal" placeholder="'+((av&&av.sf>0)?av.sf:(d.def||'—'))+'" value="'+(v>0?v:'')+'" style="width:84px'+(v>0?';border-color:#38bdf8;color:#7dd3fc':'')+'"></div>';
   }
   if(inSub) h+='</details>';
   box.innerHTML=h;
@@ -11982,7 +12049,7 @@ window.buildCovSettings=buildCovSettings; try{ buildCovSettings(); }catch(e){}
 (function(){
   var head=document.getElementById('covHead'), body=document.getElementById('covBody'), chev=document.getElementById('covChev');
   if(!head||!body) return;
-  head.addEventListener('click',function(){ var open=body.style.display!=='none'; body.style.display=open?'none':'block'; if(chev) chev.style.transform=open?'':'rotate(180deg)'; });
+  head.addEventListener('click',function(){ var open=body.style.display!=='none'; body.style.display=open?'none':'block'; if(chev) chev.style.transform=open?'':'rotate(180deg)'; if(!open){ try{ covAvgRefresh(false); }catch(e){} } });
 })();
 
 document.getElementById('feSaveBtn').addEventListener('click',function(){
@@ -13270,7 +13337,7 @@ var COV_DEFS=[
   {g:'Spray foam', k:'cov_ocGal', label:'Open cell',        unit:'gal / set',     def:55}
 ];
 (function(){
-  var FG={11:162,13:113,15:60,19:55,21:49,25:65,30:58,38:32,49:24};   // R-30 = 58 (Ueliton)   // R-11/13/25 from the older table
+  var FG={11:162,13:113,15:60,19:55,21:49,25:65,30:58,38:42.66,49:49};   // R-30 = 58, R-38 = 42.66, R-49 = 49 (Ueliton)   // R-11/13/25 from the older table
   var MW={13:59,15:49,21:39,23:34,30:29.86};                           // R-30 from the older table
   for(var i=0;i<COV_FG_R.length;i++) COV_DEFS.push({g:'Fiberglass',k:'cov_fgR'+COV_FG_R[i],label:'Fiberglass R-'+COV_FG_R[i],unit:'sq ft / bag',def:FG[COV_FG_R[i]]});
   for(var j=0;j<COV_MW_R.length;j++) COV_DEFS.push({g:'Roxul',k:'cov_mwR'+COV_MW_R[j],label:'Roxul R-'+COV_MW_R[j],unit:'sq ft / bag',def:MW[COV_MW_R[j]]});
@@ -13286,8 +13353,55 @@ window.COV_DEFS=COV_DEFS;
 function covDef(k){ for(var i=0;i<COV_DEFS.length;i++){ if(COV_DEFS[i].k===k) return COV_DEFS[i].def; } return 0; }
 function covGet(k){
   var mc=(typeof loadMatCost==='function')?loadMatCost():(window.matCost||{});
-  var v=Number(mc&&mc[k]); return v>0?v:covDef(k);
+  var v=Number(mc&&mc[k]); if(v>0) return v;                       // 1. typed by hand in Settings
+  var av=covAvg(k); if(av&&av.sf>0) return av.sf;                   // 2. average of the bags really bought (WorkLog)
+  return covDef(k);                                                // 3. factory table
 }
+// ── Average coverage from WorkLog: the material expenses logged with a bag size ("· 48 sf/bag").
+// Weighted by the number of bags. Read only — nothing is written to WorkLog. Cached in fb6_covAvg.
+var _covAvgC=null;
+function covAvgAll(){ if(_covAvgC) return _covAvgC; try{ _covAvgC=JSON.parse(localStorage.getItem('fb6_covAvg')||'null')||{}; }catch(e){ _covAvgC={}; } return _covAvgC; }
+function covAvg(k){ var a=covAvgAll(); return (a.k&&a.k[k])||null; }
+window.covAvg=covAvg;
+// Same reading as WorkLog (wlSkuUsage): leading number = bags, "R-49" = R-value, "48 sf/bag" = bag size.
+function _covBagSf(d){ var m=d.match(/(\d{2,3}(?:\.\d+)?)\s*(?:sq\.?\s*ft|sqft|sf)\s*(?:\/|per|a)?\s*(?:bag)?/); if(m){ var v=parseFloat(m[1]); if(v>=20&&v<=200) return v; }
+  return 0; }   // only a bag size that was written ("48 sf/bag") — not guessed from the batt width
+function _covAvgFrom(list){
+  var MW=['roxul','mineral wool','mineralwool','rockwool','rock wool','stone wool','comfortbatt'], FG=['fiberglass','fiber glass','fibre glass','fibreglass','batt'];
+  var acc={};
+  for(var i=0;i<list.length;i++){ var x=list[i]||{}, d=String(x.desc||'').toLowerCase();
+    var isMw=false, isFg=false; for(var a=0;a<MW.length;a++) if(d.indexOf(MW[a])>=0) isMw=true;
+    if(!isMw) for(var b=0;b<FG.length;b++) if(d.indexOf(FG[b])>=0) isFg=true;
+    if(!isMw&&!isFg) continue;
+    var q=parseFloat((d.match(/^\s*([\d.]+)/)||[0,0])[1])||0, rm=d.match(/\br[\s-]?(\d{2})\b/), r=rm?parseInt(rm[1],10):0, sf=_covBagSf(d);
+    if(!(q>0&&q<1000)||!r||!sf) continue;
+    var lst=isMw?COV_MW_R:COV_FG_R; if(lst.indexOf(r)<0) continue;
+    var k=(isMw?'cov_mwR':'cov_fgR')+r, o=acc[k]||(acc[k]={b:0,t:0,j:{},sz:{}});
+    o.b+=q; o.t+=q*sf; if(x.projectId) o.j[x.projectId]=1; o.sz[sf]=(o.sz[sf]||0)+q; }
+  var out={};
+  for(var k2 in acc){ var o2=acc[k2]; if(!(o2.b>0)) continue;
+    out[k2]={sf:Math.round(o2.t/o2.b*100)/100, bags:Math.round(o2.b*10)/10, jobs:Object.keys(o2.j).length, sizes:o2.sz}; }
+  return out;
+}
+var _covAvgBusy=false;
+function covAvgRefresh(force,cb){
+  var a=covAvgAll(); if(!force&&a.at&&Date.now()-a.at<12*3600*1000){ if(cb) cb(true); return; }
+  if(_covAvgBusy){ if(cb) cb(false); return; }
+  try{ if(typeof db==='undefined'||!db||!db.collection){ if(cb) cb(false); return; } }catch(e){ if(cb) cb(false); return; }
+  _covAvgBusy=true;
+  var since=new Date(Date.now()-365*864e5).toISOString().slice(0,10);   // last 12 months of purchases
+  db.collection('projectExpenses').where('date','>=',since).get().then(function(snap){
+    var L=[]; snap.forEach(function(d){ L.push(d.data()||{}); });
+    var nw={at:Date.now(),k:_covAvgFrom(L)}; _covAvgBusy=false;
+    var changed=JSON.stringify(a.k||{})!==JSON.stringify(nw.k);
+    try{ localStorage.setItem('fb6_covAvg',JSON.stringify(nw)); }catch(e){}
+    _covAvgC=nw;
+    if(changed){ try{ buildCovSettings(); }catch(e){} try{ if(typeof renderEst==='function') renderEst(); }catch(e){} }
+    if(cb) cb(true);
+  }).catch(function(){ _covAvgBusy=false; if(cb) cb(false); });
+}
+window.covAvgRefresh=covAvgRefresh;
+setTimeout(function(){ covAvgRefresh(false); },30000);   // after the startup sync, not competing with it
 function covNearest(prefix,list,r){
   var rv=Math.round(parseFloat(r)||0), best=list[0];
   for(var i=0;i<list.length;i++){ if(Math.abs(list[i]-rv)<Math.abs(best-rv)) best=list[i]; }
