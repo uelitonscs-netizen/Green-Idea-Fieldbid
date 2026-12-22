@@ -1651,7 +1651,7 @@ textarea.fi-ta{resize:none;min-height:44px;line-height:1.35;font-family:inherit;
 
   </div>
 
-  <div style="margin-top:auto;padding:16px 24px 32px;text-align:center;font-size:11px;color:#d1d5db">FieldBid · Green Idea Insulation<br><span id="fbBuild" style="font-size:10px;color:#9ca3af">build v20261222-1430</span></div>
+  <div style="margin-top:auto;padding:16px 24px 32px;text-align:center;font-size:11px;color:#d1d5db">FieldBid · Green Idea Insulation<br><span id="fbBuild" style="font-size:10px;color:#9ca3af">build v20261222-1530</span></div>
 </div>
 
 <div id="field-app">
@@ -8768,7 +8768,7 @@ function openEmailTogether(pid,pre){
   var ov=document.getElementById('etOv'); if(!ov){ ov=document.createElement('div'); ov.id='etOv'; ov.className='overlay'; document.body.appendChild(ov); }
   function row(p){ var on=!!sel[p.id], t=window.projectEstimateTotal?projectEstimateTotal(p):0, q=(p.quoteInfo&&p.quoteInfo.quoteNum)?' · #'+p.quoteInfo.quoteNum:'';
     var _tt=(window._qTitleOf?_qTitleOf(p):''), _nm=_tt?(_qClientClean(p.name)+' · '+_tt):p.name;   // the title tells the estimates of one client apart
-    return '<button type="button" class="et-row'+(on?' on':'')+'" data-pid="'+p.id+'"><span class="et-chk">'+(on?'✓':'')+'</span><span class="et-n"><b>'+esc(_nm)+'</b><small>'+esc((p.estStatus&&p.estStatus!=='none')?p.estStatus[0].toUpperCase()+p.estStatus.slice(1):'Draft')+q+(p.address?' · '+esc(p.address):'')+'</small></span><span class="et-t">'+_etMoney(t)+'</span></button>'; }
+    return '<button type="button" class="et-row'+(on?' on':'')+'" data-pid="'+p.id+'"><span class="et-chk">'+(on?'✓':'')+'</span><span class="et-n"><b>'+esc(_nm)+'</b><small>'+esc((p.estStatus&&p.estStatus!=='none')?p.estStatus[0].toUpperCase()+p.estStatus.slice(1):'Draft')+q+(p.address?' · '+esc(p.address):'')+((p.estOptions&&p.estOptions.list&&p.estOptions.list.length>1&&!p.estOptions.chosen)?'<br><span style="color:var(--n-blue,#2453b8)">📊 '+p.estOptions.list.length+' options · all go in the PDF to compare</span>':'')+'</small></span><span class="et-t">'+_etMoney(t)+'</span></button>'; }
   function draw(){
     var n=0; for(var k in sel) if(sel[k]) n++;
     var h='<div class="modal" style="padding-bottom:22px"><div class="mhandle"></div><div class="mtitle">📧 Email together</div><div class="et-sub">One email and one PDF. Each estimate stays separate — no combined total.</div><div class="et-list">'+row(me);
@@ -8797,13 +8797,14 @@ function _etBuild(ids,totalOnly){
   if(!window.PDFLib||!window.jspdf||!window.generateEstimatePDF){ toast('PDF tools still loading — try again in a moment','err'); return; }
   var L=loadProjs(), jobs=[];
   for(var i=0;i<ids.length;i++){ for(var j=0;j<L.length;j++){ if(L[j].id===ids[i]){ jobs.push(L[j]); break; } } }
+  var cmp={};   // jobs whose options are not chosen yet: the client gets all options side by side (same PDF as "Compare options")
   for(var k=0;k<jobs.length;k++){ var O=jobs[k].estOptions;
-    if(O&&O.list&&O.list.length>1){ if(!O.chosen){ toast('"'+jobs[k].name+'" has options — choose one first','err'); return; }
+    if(O&&O.list&&O.list.length>1){ if(!O.chosen){ cmp[jobs[k].id]=O.list.length; continue; }
       if(O.active!==O.chosen){ try{ _optSwitchStored(jobs[k].id,O.chosen); }catch(e){} } } }
   L=loadProjs(); for(k=0;k<jobs.length;k++){ for(j=0;j<L.length;j++){ if(L[j].id===jobs[k].id){ jobs[k]=L[j]; break; } } }
   toast('Building the PDF…');
   var parts=[];
-  for(k=0;k<jobs.length;k++){ var r=null; try{ r=generateEstimatePDF(jobs[k].id,!!totalOnly,{returnBytes:true}); }catch(e){ r=null; }
+  for(k=0;k<jobs.length;k++){ var r=null; try{ r=cmp[jobs[k].id]?generateOptionsPDF(jobs[k].id,{returnBytes:true,prices:true}):generateEstimatePDF(jobs[k].id,!!totalOnly,{returnBytes:true}); }catch(e){ r=null; }
     if(!r||!r.bytes){ toast('Could not build the estimate for "'+jobs[k].name+'"','err'); return; } parts.push(r.bytes); }
   // Summary page: each estimate with its own total — no combined total.
   var jsPDF=window.jspdf.jsPDF, d=new jsPDF({orientation:'portrait',unit:'mm',format:'letter'}), W=215.9, m=18, y=24;
@@ -8816,8 +8817,8 @@ function _etBuild(ids,totalOnly){
   y+=6; d.setDrawColor(30,99,52); d.setLineWidth(0.6); d.line(m,y,W-m,y); y+=10;
   for(k=0;k<jobs.length;k++){ var p=jobs[k], qi=p.quoteInfo||{}, t=window.projectEstimateTotal?projectEstimateTotal(p):0;
     d.setFont('helvetica','bold'); d.setFontSize(13); d.setTextColor(25,25,25); var _tt=_qTitleOf(p,qi); d.text(String(k+1)+'.  '+(_tt||String(p.name||'')),m,y);
-    d.text('$'+(Number(t)||0).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}),W-m,y,{align:'right'});
-    y+=5.5; d.setFont('helvetica','normal'); d.setFontSize(10); d.setTextColor(110,110,110); d.text((qi.quoteNum?'Estimate #'+qi.quoteNum+'  ·  ':'')+(p.estItems||[]).length+' item'+((p.estItems||[]).length!==1?'s':''),m+7,y);
+    d.text(cmp[p.id]?(cmp[p.id]+' options'):('$'+(Number(t)||0).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})),W-m,y,{align:'right'});
+    y+=5.5; d.setFont('helvetica','normal'); d.setFontSize(10); d.setTextColor(110,110,110); d.text((qi.quoteNum?'Estimate #'+qi.quoteNum+'  ·  ':'')+(cmp[p.id]?cmp[p.id]+' options to choose from — compared on the next pages':(p.estItems||[]).length+' item'+((p.estItems||[]).length!==1?'s':'')),m+7,y);
     y+=5; d.setDrawColor(225,225,225); d.setLineWidth(0.3); d.line(m,y,W-m,y); y+=9; }
   y+=2; d.setFont('helvetica','italic'); d.setFontSize(10.5); d.setTextColor(80,80,80);
   var note=d.splitTextToSize('Each estimate is separate and can be approved on its own. The full details of each estimate follow on the next pages.',W-2*m); d.text(note,m,y);
@@ -8829,9 +8830,9 @@ function _etBuild(ids,totalOnly){
     for(var i2=0;i2<parts.length;i2++){ (function(ix){ chain=chain.then(function(){ return add(ix); }); })(i2); }
     return chain.then(function(){ return out.save(); });
   }).then(function(bytes){
-    var lines=[]; for(var z=0;z<jobs.length;z++){ var tt=window.projectEstimateTotal?projectEstimateTotal(jobs[z]):0; lines.push('• '+(_qTitleOf(jobs[z])||jobs[z].name)+' — $'+(Number(tt)||0).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})); }
+    var lines=[]; for(var z=0;z<jobs.length;z++){ var tt=window.projectEstimateTotal?projectEstimateTotal(jobs[z]):0; lines.push('• '+(_qTitleOf(jobs[z])||jobs[z].name)+' — '+(cmp[jobs[z].id]?cmp[jobs[z].id]+' options to choose from':'$'+(Number(tt)||0).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}))); }
     var first=jobs[0]; for(var e2=0;e2<jobs.length;e2++){ if(String((jobs[e2].quoteInfo||{}).email||'').trim()){ first=jobs[e2]; break; } }
-    window._etInfo={pids:ids.slice(),lines:lines,count:jobs.length};
+    window._etInfo={pids:ids.slice(),lines:lines,count:jobs.length,noLink:Object.keys(cmp)};   // options not chosen: in the PDF only (a link would show one option)
     var fn='Estimates-'+_qClientClean(client||'Client').replace(/[^a-zA-Z0-9]+/g,'_')+'-'+new Date().toLocaleDateString('en-US').replace(/\//g,'')+'.pdf';
     _etAttachDocs(jobs,bytes,function(fin){ openEstimateEmail(fin,fn,first.id,'combined'); });
   }).catch(function(e){ toast('Could not build the combined PDF: '+(e&&e.message||e),'err'); });
@@ -12981,7 +12982,8 @@ function openEstimateEmail(bytes, fname, pid, kind){
   var _phone=String(qi.phone||'').trim(), _digits=_phone.replace(/\D/g,''); if(_digits.length===10) _digits='1'+_digits;
   function _smsBody(url){ return 'Hi'+(first?' '+first:'')+', here is your '+co+' estimate'+(addr?' for '+addr:'')+': '+url+' — you can review every item, download the PDF and approve it online. Thank you!'; }
   var _sig=_lkOK||!!_isComb;   // ask for the signature (default on)
-  var _cPids=_isComb?(window._etInfo.pids||[]):[];
+  var _noLk=(_isComb&&window._etInfo.noLink)||[];
+  var _cPids=_isComb?(window._etInfo.pids||[]).filter(function(x){ return _noLk.indexOf(x)<0; }):[];
   if(_isComb) _how='both';   // several estimates: Link / PDF / Both like one estimate; default = links + the combined PDF (as before)
   function _combList(urls){ var P=loadProjs(), out=[]; for(var i=0;i<_cPids.length;i++){ var pj=null; for(var j=0;j<P.length;j++) if(P[j].id===_cPids[i]){ pj=P[j]; break; } out.push((pj?pj.name:'Estimate')+': '+urls[i]); } return out; }
   function _combTxt(urls){ return (_sig?'\n\nTo approve, open each link, review the items and tap "Approve & sign" (each estimate is signed on its own — you can download its PDF there too):\n':'\n\nYou can review each estimate online and download its PDF there:\n')+_combList(urls).join('\n'); }
@@ -13032,7 +13034,7 @@ function openEstimateEmail(bytes, fname, pid, kind){
     if(tp) tp.innerHTML=(_how==='link')?'Your email app opens with the message and the link ready'+(to?' — the client email is filled in.':'. Type the client email in <b>To</b>.'):_tip0;
     if(gb) gb.innerHTML=(_how==='link')?(_C?'📧 Open email with the links':'📧 Open email with the link'):(_how==='both'?(_C?'📧 Open email with links + PDF':'📧 Open email with link + PDF'):_go0);
   }
-  var _hw=document.getElementById('emHow'); if(_hw){ _hw.addEventListener('click',function(e){ var sg=e.target.closest('[data-sig]'), b=e.target.closest('[data-how]'), r=e.target.closest('[data-pr]'); if(sg){ _sig=!_sig; drawHow(); } else if(b){ _how=b.getAttribute('data-how'); drawHow(); } else if(r){ _prices=r.getAttribute('data-pr')==='1'; drawHow(); } }); drawHow(); }
+  var _hw=document.getElementById('emHow'); if(_hw){ _hw.addEventListener('click',function(e){ var sg=e.target.closest('[data-sig]'), b=e.target.closest('[data-how]'), r=e.target.closest('[data-pr]'); if(sg){ _sig=!_sig; drawHow(); } else if(b){ _how=b.getAttribute('data-how'); if(_how==='link'&&_noLk.length){ _how='both'; toast('📊 A job with options goes in the PDF — sending links + PDF'); } drawHow(); } else if(r){ _prices=r.getAttribute('data-pr')==='1'; drawHow(); } }); drawHow(); }
   function _lkPdf(){ // the PDF on the page follows the page choice
     if(_prices===!window._emTotalOnly) return {bytes:bytes,name:fname};
     try{ var r2=window.generateEstimatePDF(pid,!_prices,{returnBytes:true}); if(r2&&r2.bytes) return {bytes:r2.bytes,name:r2.filename}; }catch(e){}
