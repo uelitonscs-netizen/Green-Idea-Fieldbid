@@ -1388,6 +1388,8 @@ body.n5-bar #est-app .page{padding-bottom:170px;}
 .proj-acts .proj-del{color:var(--n-red,#d64545);}
 
 /* Takeoff: source of the measurements, Site check, import */
+.mult-chip{font-style:normal;font-size:11px;font-weight:900;border-radius:999px;padding:2px 8px;margin-left:6px;vertical-align:2px;background:#f59e0b;color:#1a1200;white-space:nowrap;}
+.mult-ln{font-size:12px;font-weight:800;color:#b45309;margin-top:2px;}
 .src-chip{font-style:normal;font-size:10px;font-weight:800;letter-spacing:.04em;border-radius:999px;padding:2px 7px;margin-left:6px;vertical-align:2px;}
 .src-chip.plan{background:var(--n-blue-soft);color:var(--n-blue);} .src-chip.site{background:var(--n-green-soft);color:var(--n-green-ink);}
 .src-seg{display:flex;gap:6px;} .src-seg button{flex:1;border:1.5px solid var(--n-border);background:var(--n-surface);color:var(--n-text);border-radius:10px;padding:9px 4px;font-size:13px;font-weight:800;font-family:var(--n-font-m);}
@@ -1651,7 +1653,7 @@ textarea.fi-ta{resize:none;min-height:44px;line-height:1.35;font-family:inherit;
 
   </div>
 
-  <div style="margin-top:auto;padding:16px 24px 32px;text-align:center;font-size:11px;color:#d1d5db">FieldBid · Green Idea Insulation<br><span id="fbBuild" style="font-size:10px;color:#9ca3af">build v20261223-1000</span></div>
+  <div style="margin-top:auto;padding:16px 24px 32px;text-align:center;font-size:11px;color:#d1d5db">FieldBid · Green Idea Insulation<br><span id="fbBuild" style="font-size:10px;color:#9ca3af">build v20261223-1500</span></div>
 </div>
 
 <div id="field-app">
@@ -4211,6 +4213,11 @@ function appConfirm(msg, onYes, opts) {
 document.addEventListener('DOMContentLoaded', function() {
 
 window.fieldAreas=window.fieldAreas||[]; var fieldAreas=window.fieldAreas;
+// "Repeat whole area" (units) of an estimate item's Takeoff area — display only, nothing is changed
+function _multOfItem(it){ try{ if(!it) return 0; var A=(typeof fieldAreas!=='undefined'&&fieldAreas&&fieldAreas.length)?fieldAreas:((window.currentProj&&currentProj.areas)||[]), n=String(it.fromArea||it.name||'').trim().toLowerCase(), byName=null;
+  for(var i=0;i<A.length;i++){ var a=A[i]; if(!a) continue; if(it.areaId&&a.aid===it.areaId){ byName=a; break; } if(!byName&&n&&String(a.name||'').trim().toLowerCase()===n) byName=a; }
+  var m=byName?(parseFloat(byName.mult)||1):1; return m>1?m:0; }catch(e){ return 0; } }
+function _multChip(m){ return m>1?' <i class="mult-chip" title="Whole area repeated ×'+m+'">×'+m+'</i>':''; }
 window.estItems=window.estItems||[]; var estItems=window.estItems;
 window._fbEI=function(){ return estItems; };   // the Estimator list as this scope has it (work order for WorkLog)
 window.products=window.products||[]; var products=window.products;
@@ -7791,7 +7798,7 @@ function renderEst(){
         h+='<div class="drag-handle" data-idx="'+i+'" style="position:absolute;top:0;left:0;bottom:0;width:38px;display:flex;align-items:center;justify-content:center;background:linear-gradient(180deg,#f0a02c,#d97a1a);border-radius:14px 0 0 14px;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;z-index:2" title="Drag to reorder"><span style="color:#1a1200;font-size:22px;font-weight:900;letter-spacing:-2px;line-height:1">⁝⁝</span></div>';
       }
       if(it.photos&&it.photos.length){h+='<div class="card-photos">';for(var p=0;p<it.photos.length;p++)h+='<span class="ph-w'+phCls(it.photos[p])+'"><img class="card-photo" src="'+it.photos[p]+'" data-ii="'+i+'" data-pi="'+p+'" data-cap="'+esc(it.name||'')+'" onclick="openLB(this)" alt=""><i class="ph-b ph-wo">WO</i><i class="ph-b ph-est">EST</i></span>';h+='</div>';}
-      h+='<div class="card-body"><div class="card-em e">'+em+'</div><div class="card-info"><div class="card-name">'+esc(it.name)+'</div><div class="card-type">'+esc(pn)+'</div><div class="card-sf">'+fmtN(it.sf)+' SF · $'+fmtRate(effPrice)+'/SF</div>'+(it.notes?'<div class="card-note">'+esc(it.notes)+'</div>':'')+(it.photos&&it.photos.length?'<div class="card-ph">📷 '+it.photos.length+' photo'+(it.photos.length>1?'s':'')+'</div>':'')+'</div><div class="card-cost">'+fmt(cost)+'</div></div>';
+      h+='<div class="card-body"><div class="card-em e">'+em+'</div><div class="card-info"><div class="card-name">'+esc(it.name)+_multChip(_multOfItem(it))+'</div><div class="card-type">'+esc(pn)+'</div><div class="card-sf">'+fmtN(it.sf)+' SF · $'+fmtRate(effPrice)+'/SF'+(_multOfItem(it)?' <span class="mult-ln" style="display:inline">('+fmtN(Math.round(it.sf/_multOfItem(it)*100)/100)+' × '+_multOfItem(it)+')</span>':'')+'</div>'+(it.notes?'<div class="card-note">'+esc(it.notes)+'</div>':'')+(it.photos&&it.photos.length?'<div class="card-ph">📷 '+it.photos.length+' photo'+(it.photos.length>1?'s':'')+'</div>':'')+'</div><div class="card-cost">'+fmt(cost)+'</div></div>';
       h+='<div class="card-acts"><button class="ca ph" data-idx="'+i+'" data-act="ph">📷 Photo</button><button class="ca" data-idx="'+i+'" data-act="edit">✏️ Edit</button><button class="ca" data-idx="'+i+'" data-act="sec">📂 Section</button><button class="ca del" data-idx="'+i+'" data-act="del">🗑 Del</button></div></div>';
     }
   }
@@ -9139,9 +9146,11 @@ function n2Takeoff(){
       var thk=_ti>0?(_ti+'"'):((a2.matCat==='hybrid'&&(a2.ccInch||a2.ocInch))?((a2.ccInch||0)+'" cc + '+(a2.ocInch||0)+'" oc'):'');
       h+='<div class="n2a"><div class="n2row">';
       h+=ps.length?'<button type="button" class="n2th" data-n2="photos" data-i="'+i2+'" style="background-image:url(\''+ps[0]+'\')"><b>📷 '+ps.length+'</b></button>':'<button type="button" class="n2th n" data-act="ph" data-idx="'+i2+'">📷</button>';
+      var _m2=parseFloat(a2.mult)||1; if(_m2<=1) _m2=0;
       h+='<div class="n2mid"><b>'+esc(a2.name||'Area')+((a2.source==='plans'&&!a2.siteCheckedAt)?' <i class="src-chip plan">📐 plan</i>':((a2.siteCheckedAt||a2.source==='site')?' <i class="src-chip site">📏 site</i>':''))+'</b><div class="m"><i style="background:'+_n2Color(a2.matCat)+'"></i>'+esc(lb2)+(thk?' · '+esc(thk):(spec&&spec.toLowerCase().indexOf(lb2.toLowerCase())<0?' · '+esc(spec):''))+'</div>'+(a2.notes?'<div class="nt">📋 '+esc(a2.notes)+'</div>':'')+'</div>';
-      h+='<div class="n2rt"><div class="sf">'+fmtN(Number(a2.sf)||0)+' <small>SF</small></div><div class="ib"><button type="button" data-act="ph" data-idx="'+i2+'" aria-label="Add photo">📷</button><button type="button" data-act="edit" data-idx="'+i2+'" aria-label="Edit">✏️</button><button type="button" data-n2="more" data-i="'+i2+'" aria-label="More">⋯</button></div></div></div>';
+      h+='<div class="n2rt"><div class="sf">'+fmtN(Number(a2.sf)||0)+' <small>SF</small></div>'+(_m2?'<div class="mult-ln"><i class="mult-chip" style="margin:0 4px 0 0">×'+_m2+' units</i>'+fmtN(Number(a2.sfBase)||Math.round((Number(a2.sf)||0)/_m2*100)/100)+' each</div>':'')+'<div class="ib"><button type="button" data-act="ph" data-idx="'+i2+'" aria-label="Add photo">📷</button><button type="button" data-act="edit" data-idx="'+i2+'" aria-label="Edit">✏️</button><button type="button" data-n2="more" data-i="'+i2+'" aria-label="More">⋯</button></div></div></div>';
       var _dims=''; try{ _dims=formatDimRows(a2)||''; }catch(_de){}
+      if(_dims&&_m2) _dims+='<div class="card-dim-row mult-ln">× '+_m2+' units (whole area repeated) = '+fmtN(Number(a2.sf)||0)+' SF</div>';
       if(_dims) h+='<div class="n2dims">'+_dims+'</div>';
       if(ps.length){ h+='<div class="n2strip" id="n2s'+i2+'" style="display:none">'; for(var p=0;p<ps.length;p++) h+='<span class="ph-w'+phCls(ps[p])+'"><img class="card-photo" src="'+ps[p]+'" data-ii="'+i2+'" data-pi="'+p+'" data-cap="'+esc(a2.name||'')+'" onclick="openLB(this)" alt=""><i class="ph-b ph-wo">WO</i><i class="ph-b ph-est">EST</i></span>'; h+='</div>'; }
       h+='</div>'; }
