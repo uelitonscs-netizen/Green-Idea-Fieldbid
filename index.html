@@ -1653,7 +1653,7 @@ textarea.fi-ta{resize:none;min-height:44px;line-height:1.35;font-family:inherit;
 
   </div>
 
-  <div style="margin-top:auto;padding:16px 24px 32px;text-align:center;font-size:11px;color:#d1d5db">FieldBid · Green Idea Insulation<br><span id="fbBuild" style="font-size:10px;color:#9ca3af">build v20261223-1500</span></div>
+  <div style="margin-top:auto;padding:16px 24px 32px;text-align:center;font-size:11px;color:#d1d5db">FieldBid · Green Idea Insulation<br><span id="fbBuild" style="font-size:10px;color:#9ca3af">build v20261223-1700</span></div>
 </div>
 
 <div id="field-app">
@@ -4204,8 +4204,9 @@ function appConfirm(msg, onYes, opts) {
       yesBtn.style.color='';
     }
   }
+  var noBtn=document.getElementById('confirmNo'); if(noBtn) noBtn.textContent = opts.cancelLabel || 'Cancel';
   window._confirmResolve = onYes;
-  window._confirmReject = null;
+  window._confirmReject = opts.onNo || null;
   el.classList.add('on');
   el.style.display='flex';
 }
@@ -10119,7 +10120,7 @@ function openInvoice(pid){
   var inv=f.p.invoice?JSON.parse(JSON.stringify(f.p.invoice)):null, isNew=!inv;
   if(!inv){ if(!(f.p.estItems||[]).length){ toast('This job has no estimate items yet','err'); return; }
     inv={num:'INV-'+(Number(cfg.invNext)||1001),date:_invToday(),terms:cfg.invTerms||'receipt',items:invBuildFromEstimate(f.p),notes:'',dueNow:'',payments:[],created:new Date().toISOString()}; }
-  window._inv={pid:pid,inv:inv,isNew:isNew};
+  window._inv={pid:pid,inv:inv,isNew:isNew,saved:isNew?null:JSON.stringify(inv)};
   _invRender();
 }
 window.openInvoice=openInvoice;
@@ -10195,12 +10196,25 @@ function _invSave(silent){
   _invReadHeader(); var S=window._inv, f=_invFind(S.pid); if(!f) return false;
   f.ps[f.i].invoice=S.inv;
   if(S.isNew){ var n=parseInt(String(S.inv.num).replace(/\D/g,''),10); cfg.invNext=Math.max(Number(cfg.invNext)||1001,(isNaN(n)?1000:n)+1); saveCfg(); S.isNew=false; }
-  saveProjs(f.ps); if(window.renderJobsList) renderJobsList(); if(!silent) toast('🧾 Invoice saved');
+  saveProjs(f.ps); S.saved=JSON.stringify(S.inv); if(window.renderJobsList) renderJobsList(); if(!silent) toast('🧾 Invoice saved');
   return true;
 }
+function _invHide(){ var ov=document.getElementById('invOverlay'); if(ov){ ov.classList.remove('on'); ov.style.display='none'; } }
+// true when the open invoice has something not saved yet (a new invoice is never saved until Save / PDF / Email / payment)
+function _invUnsaved(){ var S=window._inv; if(!S||!S.inv) return false; try{ _invReadHeader(); }catch(e){} return !!(S.isNew||JSON.stringify(S.inv)!==S.saved); }
+// Close: ask before throwing away an unsaved invoice. Returns true when it asked (the sheet stays open for now).
+function _invAskClose(){
+  if(!_invUnsaved()){ _invHide(); return false; }
+  var S=window._inv;
+  appConfirm(S.isNew?'This invoice is not saved yet. Save it before closing?':'Save your changes to this invoice?',
+    function(){ if(_invSave(false)) _invHide(); },
+    {confirmLabel:'💾 Save', confirmStyle:'positive', cancelLabel:'Discard', onNo:function(){ _invHide(); try{ toast(S.isNew?'Invoice not created':'Changes discarded'); }catch(e){} }});
+  return true;
+}
+window._invAskClose=_invAskClose;
 function _invAct(a,i){
   var S=window._inv, inv=S.inv;
-  if(a==='close'){ var ov=document.getElementById('invOverlay'); ov.classList.remove('on'); ov.style.display='none'; return; }
+  if(a==='close'){ _invAskClose(); return; }
   if(a==='items'){ _invReadHeader(); S.showItems=!S.showItems; _invRender(); return; }
   if(a==='more'){ _invReadHeader(); S.showMore=!S.showMore; _invRender(); return; }
   if(a==='pmode'){ S.pmode=i; var T0=invTotals(inv), e=document.getElementById('inv_pamt');
@@ -10218,7 +10232,7 @@ function _invAct(a,i){
     S.pmode='usd'; S.payOpen=false; S.flash=inv.payments[inv.payments.length-1].id; _invSave(true); _invRender(); var T=invTotals(inv);
     setTimeout(function(){ var el=document.querySelector('#invOverlay .inv-paid')||document.querySelector('#invOverlay .inv-new'); if(el) el.scrollIntoView({block:'center',behavior:'smooth'}); setTimeout(function(){ S.flash=null; },1800); },60); toast(T.balance<=0?'✅ Paid in full':'💵 Payment added · balance '+_invMoney(T.balance)); return; }
   if(a==='delpay'){ appConfirm('Remove this payment?',function(){ inv.payments.splice(+i,1); _invSave(true); _invRender(); },{confirmLabel:'Remove'}); return; }
-  if(a==='save'){ _invSave(false); return; }
+  if(a==='save'){ if(_invSave(false)) _invHide(); return; }
   if(a==='pdf'||a==='email'){ if(!_invSave(true)) return; var r=generateInvoicePDF(S.pid,{returnBytes:true}); if(!r||!r.bytes) return;
     if(a==='pdf') deliverPdf(r.bytes,r.filename,false);
     else { var _ov=document.getElementById('invOverlay'); if(_ov){ _ov.classList.remove('on'); _ov.style.display='none'; } openEstimateEmail(r.bytes,r.filename,S.pid,'invoice'); } }
@@ -14252,6 +14266,7 @@ function fbThemeMark(){
     var ov=stack[stack.length-1];
     while(ov&&!isOpen(ov)){ stack.pop(); ov=stack[stack.length-1]; }
     if(!ov){ if(spare>0) spare--; return; }
+    if(ov.id==='invOverlay'&&window._invAskClose){ var _asked=false; try{ _asked=window._invAskClose(); }catch(e){} if(_asked){ try{ history.pushState({fbSheet:stack.length},''); }catch(e){} return; } ov._byBack=true; return; }
     if(dirty(ov)&&!confirm('Discard what you typed?')){ try{ history.pushState({fbSheet:stack.length},''); }catch(e){} return; }
     ov._byBack=true; closeIt(ov);
   });
