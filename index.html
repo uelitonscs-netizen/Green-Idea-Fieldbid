@@ -1651,7 +1651,7 @@ textarea.fi-ta{resize:none;min-height:44px;line-height:1.35;font-family:inherit;
 
   </div>
 
-  <div style="margin-top:auto;padding:16px 24px 32px;text-align:center;font-size:11px;color:#d1d5db">FieldBid · Green Idea Insulation<br><span id="fbBuild" style="font-size:10px;color:#9ca3af">build v20261223-0900</span></div>
+  <div style="margin-top:auto;padding:16px 24px 32px;text-align:center;font-size:11px;color:#d1d5db">FieldBid · Green Idea Insulation<br><span id="fbBuild" style="font-size:10px;color:#9ca3af">build v20261223-1000</span></div>
 </div>
 
 <div id="field-app">
@@ -2485,15 +2485,25 @@ function fbLoginShow(wasAnon){
   ov.innerHTML='<div class="fbl-box"><div class="fbl-t">☁️ Sign in to sync</div>'+
     '<div class="fbl-s">Use the same email and password as the WorkLog. You only do this once on this phone.</div>'+
     '<label class="fbl-l">Email<input id="fblEmail" type="email" autocomplete="username" value="greenideainsulation@gmail.com"></label>'+
-    '<label class="fbl-l">Password<input id="fblPass" type="password" autocomplete="current-password"></label>'+
+    '<label class="fbl-l">Password<input id="fblPass" type="password" autocomplete="current-password" autocapitalize="none" autocorrect="off" spellcheck="false"></label>'+
+    '<label style="display:flex;align-items:center;gap:8px;font-size:13px;margin:-2px 0 6px;cursor:pointer"><input type="checkbox" id="fblShow" style="width:18px;height:18px"> Show password</label>'+
     '<div id="fblErr" class="fbl-e"></div>'+
     '<button type="button" id="fblGo" class="fbl-go">Sign in</button>'+
     '<button type="button" id="fblLater" class="fbl-later">Later'+(wasAnon?' (keep syncing for now)':' (work offline)')+'</button>'+
+    '<button type="button" id="fblReset" class="fbl-later" style="margin-top:2px">Forgot password? Email me a reset link</button>'+
     '<div class="fbl-n">Your projects and photos on this phone are not changed.</div></div>';
   ov.style.display='flex';
   document.getElementById('fblLater').onclick=function(){ window._fbLoginLater=true; fbLoginHide(); };
+  try{ var _em=document.getElementById('fblEmail'); _em.setAttribute('autocapitalize','none'); _em.setAttribute('autocorrect','off'); _em.setAttribute('spellcheck','false'); }catch(e){}
+  document.getElementById('fblShow').onchange=function(){ document.getElementById('fblPass').type=this.checked?'text':'password'; };
+  document.getElementById('fblReset').onclick=function(){
+    var em=String(document.getElementById('fblEmail').value).trim().toLowerCase(), er=document.getElementById('fblErr');
+    if(!em){ er.textContent='Type the email first'; return; }
+    firebase.auth().sendPasswordResetEmail(em).then(function(){ er.style.color='#3fb950'; er.textContent='✓ Reset link sent to '+em+' — open it, choose a new password, then sign in here (and in WorkLog) with it.'; })
+      .catch(function(e){ er.style.color=''; er.textContent='Could not send the reset email ('+String(e&&e.code||e&&e.message||'error').replace('auth/','')+')'; });
+  };
   function go(){
-    var em=String(document.getElementById('fblEmail').value).trim(), pw=document.getElementById('fblPass').value, er=document.getElementById('fblErr'), bt=document.getElementById('fblGo');
+    var em=String(document.getElementById('fblEmail').value).trim().toLowerCase(), pw=document.getElementById('fblPass').value, er=document.getElementById('fblErr'), bt=document.getElementById('fblGo'); er.style.color='';
     if(!em||!pw){ er.textContent='Enter email and password'; return; }
     bt.disabled=true; bt.textContent='Signing in…'; er.textContent='';
     firebase.auth().signInWithEmailAndPassword(em,pw).then(function(){
@@ -2503,7 +2513,12 @@ function fbLoginShow(wasAnon){
     }).catch(function(e){
       bt.disabled=false; bt.textContent='Sign in';
       var c=String(e&&e.code||'');
-      er.textContent=/too-many/.test(c)?'Too many tries — wait a few minutes':(/network/.test(c)?'No internet — try again when online':'Wrong email or password');
+      // the real reason, so a problem that is not the password can be told apart (iPad private tab, blocked storage…)
+      var why=/too-many/.test(c)?'Too many tries — wait a few minutes, or use "Forgot password"':(/network/.test(c)?'No internet — try again when online':
+        (/wrong-password|invalid-credential|invalid-login|user-not-found|invalid-email/.test(c)?'Wrong email or password':
+        (/web-storage|storage/.test(c)?'This browser blocks saving the sign-in — turn off Private Browsing in Safari':
+        (/user-disabled/.test(c)?'This account is disabled':'Sign-in failed'))));
+      er.textContent=why+' ('+(c.replace('auth/','')||String(e&&e.message||'unknown'))+')';
     });
   }
   document.getElementById('fblGo').onclick=go;
