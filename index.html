@@ -1651,7 +1651,7 @@ textarea.fi-ta{resize:none;min-height:44px;line-height:1.35;font-family:inherit;
 
   </div>
 
-  <div style="margin-top:auto;padding:16px 24px 32px;text-align:center;font-size:11px;color:#d1d5db">FieldBid · Green Idea Insulation<br><span id="fbBuild" style="font-size:10px;color:#9ca3af">build v20261222-1530</span></div>
+  <div style="margin-top:auto;padding:16px 24px 32px;text-align:center;font-size:11px;color:#d1d5db">FieldBid · Green Idea Insulation<br><span id="fbBuild" style="font-size:10px;color:#9ca3af">build v20261223-0900</span></div>
 </div>
 
 <div id="field-app">
@@ -8621,7 +8621,7 @@ function _bindJobsList(container){
     var pid = btn.getAttribute('data-pid');
     if(act === 'filter'){ window._jobStatusF=btn.getAttribute('data-st'); renderJobsList(); return; }
     if(act === 'jsort'){ try{ localStorage.setItem('fb6_jobsSort',btn.getAttribute('data-v')); }catch(_e){} renderJobsList(); return; }
-    if(act === 'pipe'){ var _v=btn.getAttribute('data-v'); window._pipeView=(window._pipeView===_v)?'':_v; renderJobsList(); try{ newContainer.scrollIntoView({block:'start'}); }catch(_e){} return; }
+    if(act === 'pipe'){ var _v=btn.getAttribute('data-v'); if(_v==='ti'&&window._pipeView!=='ti'){ try{ if(Date.now()-(window._wlTiAt||0)>120000){ window._wlTiAt=Date.now(); _wlDoneRefresh(true); } }catch(_e){} } window._pipeView=(window._pipeView===_v)?'':_v; renderJobsList(); try{ newContainer.scrollIntoView({block:'start'}); }catch(_e){} return; }
     if(act === 'pipeback'){ window._pipeView=''; renderJobsList(); return; }
     if(act === 'fu'){ _pipeMail(pid,'fu'); return; }
     if(act === 'remind'){ _pipeMail(pid,'remind'); return; }
@@ -9986,10 +9986,16 @@ var _wlDoneAt=0;
 function _wlDoneRefresh(force){
   if(!force&&Date.now()-_wlDoneAt<60*60*1000) return; _wlDoneAt=Date.now();
   try{ if(typeof db==='undefined'||!db||!db.collection) return; }catch(e){ return; }
-  var ps=loadProjs(), lim=Date.now()-400*864e5, ids=[];
+  // Every job that may be in WorkLog. "Send to WorkLog" does NOT change the estimate status, so a job
+  // sent while still a Draft must be looked up too (leaving drafts out was why finished jobs never reached To invoice).
+  var ps=loadProjs(), now=Date.now(), c=[];
   for(var i=0;i<ps.length;i++){ var p=ps[i]; if(!p||!p.id||p.invoice||p.noInvoice||!(p.estItems&&p.estItems.length)) continue;
-    if(!p.signed&&p.estStatus!=='approved'&&p.estStatus!=='sent') continue;   // drafts and rejected estimates never go to WorkLog
-    var t=Date.parse(p.updated||p.created||''); if(!isNaN(t)&&t<lim) continue; ids.push(p.id); }
+    if(p.estStatus==='rejected'&&!p.signed) continue;
+    var t=Math.max(Date.parse(p.touchedAt||'')||0, Date.parse(p.updated||'')||0, Date.parse(p.created||'')||0);
+    var keep=(p.signed||p.estStatus==='approved'||p.estStatus==='sent')?400:240;   // days
+    if(t&&t<now-keep*864e5) continue; c.push({id:p.id,t:t||now}); }
+  c.sort(function(a,b){ return b.t-a.t; }); if(c.length>300) c.length=300;   // newest first; small queries of 10
+  var ids=c.map(function(x){ return x.id; });
   if(!ids.length) return;
   var qs=[]; for(var k=0;k<ids.length;k+=10) qs.push(db.collection('projects').where('fbProjectId','in',ids.slice(k,k+10)).get());
   Promise.all(qs).then(function(rs){ var old=_wlDoneGet(), nw={}, today=new Date().toISOString().slice(0,10);
@@ -9998,6 +10004,7 @@ function _wlDoneRefresh(force){
     var a=JSON.stringify(old), b=JSON.stringify(nw); if(a===b) return;
     try{ localStorage.setItem('fb6_wlDone',b); }catch(e){ return; }
     try{ if(typeof renderNHome==='function') renderNHome(); }catch(e){}
+    try{ var _jl=document.getElementById('jobsList'); if(_jl&&_jl.offsetParent&&typeof renderJobsList==='function') renderJobsList(); }catch(e){}
   }).catch(function(){});
 }
 (function(){ function go(){ setTimeout(function(){ _wlDoneRefresh(true); },25000); /* after the startup sync, not competing with it */ }
