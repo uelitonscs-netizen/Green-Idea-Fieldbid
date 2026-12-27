@@ -1653,7 +1653,7 @@ textarea.fi-ta{resize:none;min-height:44px;line-height:1.35;font-family:inherit;
 
   </div>
 
-  <div style="margin-top:auto;padding:16px 24px 32px;text-align:center;font-size:11px;color:#d1d5db">FieldBid · Green Idea Insulation<br><span id="fbBuild" style="font-size:10px;color:#9ca3af">build v20261223-1700</span></div>
+  <div style="margin-top:auto;padding:16px 24px 32px;text-align:center;font-size:11px;color:#d1d5db">FieldBid · Green Idea Insulation<br><span id="fbBuild" style="font-size:10px;color:#9ca3af">build v20261227-1900</span></div>
 </div>
 
 <div id="field-app">
@@ -2808,6 +2808,119 @@ function _jbAdd(jobs,why,kind){
     return _set.apply(this,arguments);
   };
 })();
+// ══ Job-by-job sync (build v20261227-1900) ══
+// Before: every save sent the WHOLE job list and replaced the cloud copy, and the cloud was read only when the app
+// opened. With the PC and the phone open together, the last one to save erased the other's changes.
+// Now every job carries _mt = when its content last changed (stamped on this device when it changes). The cloud
+// list and this device's list are JOINED job by job: the newer copy of each job wins, a job that exists on only
+// one side is kept, and a job deleted on purpose is remembered (fb6_projDel + the cloud doc's "del", 120 days) so it
+// does not come back. Photos are untouched: they stay on the device exactly as before (the cloud list never has them).
+var _PJ_DEL='fb6_projDel', _PJ_DEL_DAYS=120;
+function _pjSig(p){ try{ return JSON.stringify(p,function(k,v){ if(k==='photos'||k==='_phN'||k==='touchedAt'||k==='_mt') return undefined; return v; }); }catch(e){ return ''; } }
+function _pjT(p){ return (p&&Date.parse(p._mt||''))||0; }
+function _pjDelClean(d){ var lim=Date.now()-_PJ_DEL_DAYS*864e5, o={}; for(var k in d){ if(d.hasOwnProperty(k)&&(Date.parse(d[k])||0)>lim) o[k]=d[k]; } return o; }
+function _pjDelGet(){ try{ var d=JSON.parse(localStorage.getItem(_PJ_DEL)||'{}'); return (d&&typeof d==='object'&&!Array.isArray(d))?_pjDelClean(d):{}; }catch(e){ return {}; } }
+function _pjDelSet(d){ try{ (window.__jbSet||Storage.prototype.setItem).call(localStorage,_PJ_DEL,JSON.stringify(_pjDelClean(d||{}))); }catch(e){} }
+// Every write of the job list passes here: jobs whose content changed get _mt=now, jobs that left get a deletion mark.
+// Writes that bring the other device's copy (window._pjNoStamp) are not stamped.
+(function(){
+  if(window.__pjHook) return; window.__pjHook=1;
+  var _next=Storage.prototype.setItem, sigs=null;
+  function sigMap(a){ var m={}; if(Array.isArray(a)) for(var i=0;i<a.length;i++){ if(a[i]&&a[i].id) m[a[i].id]=_pjSig(a[i]); } return m; }
+  Storage.prototype.setItem=function(k,v){
+    if(this===window.localStorage&&k==='fb6_projs'&&typeof v==='string'){
+      var nm=null, del=null;
+      try{
+        if(!sigs) sigs=sigMap(JSON.parse(window.localStorage.getItem('fb6_projs')||'[]'));
+        var a=JSON.parse(v);
+        if(Array.isArray(a)){
+          var now=new Date().toISOString(), ch=false, keep=!!window._pjNoStamp; nm={};
+          for(var i=0;i<a.length;i++){ var p=a[i]; if(!p||!p.id) continue; var sg=_pjSig(p); nm[p.id]=sg;
+            if(!keep&&sigs[p.id]!==sg){ p._mt=now; ch=true; } }
+          if(!keep){ del=_pjDelGet(); var dch=false, id;
+            for(id in sigs){ if(sigs.hasOwnProperty(id)&&nm[id]===undefined){ del[id]=now; dch=true; } }
+            for(id in nm){ if(nm.hasOwnProperty(id)&&del[id]){ delete del[id]; dch=true; } }   // put back (e.g. restored from the bin)
+            if(!dch) del=null; }
+          if(ch) v=JSON.stringify(a);
+        }
+      }catch(e){ nm=null; del=null; }
+      var r=_next.call(this,k,v);
+      if(nm) sigs=nm; if(del) _pjDelSet(del);
+      return r;
+    }
+    return _next.apply(this,arguments);
+  };
+})();
+// Join two job lists. preferLocal decides only when neither side is newer (old jobs without _mt).
+function _pjMerge(loc, cloud, cloudDel, preferLocal){
+  var del=_pjDelGet(), k; cloudDel=cloudDel||{};
+  for(k in cloudDel){ if(cloudDel.hasOwnProperty(k)&&(!del[k]||String(cloudDel[k])>String(del[k]))) del[k]=cloudDel[k]; }
+  del=_pjDelClean(del);
+  var L={}, C={}, order=[], seen={}, out=[], fromCloud=[], dropped=0, toCloud=0, i;
+  for(i=0;i<loc.length;i++){ var p=loc[i]; if(!p||!p.id){ out.push(p); continue; } L[p.id]=p; if(!seen[p.id]){ seen[p.id]=1; order.push(p.id); } }
+  for(i=0;i<cloud.length;i++){ var c=cloud[i]; if(!c||!c.id) continue; C[c.id]=c; if(!seen[c.id]){ seen[c.id]=1; order.push(c.id); } }
+  for(i=0;i<order.length;i++){
+    var id=order[i], l=L[id], c2=C[id], pick, same=false;
+    if(l&&c2&&_pjSig(l)===_pjSig(c2)){ same=true; pick=l; if(_pjT(c2)>_pjT(l)) l._mt=c2._mt; }
+    else if(!c2) pick=l; else if(!l) pick=c2;
+    else { var lm=_pjT(l), cm=_pjT(c2); pick=lm>cm?l:(cm>lm?c2:(preferLocal?l:c2)); }
+    if(del[id]&&(Date.parse(del[id])||0)>=_pjT(pick)){ dropped++; if(c2) toCloud++; continue; }   // deleted on purpose (after its last change)
+    if(pick===c2){ if(l){ try{ pick=JSON.parse(_mergeLocalPhotos(JSON.stringify([c2]),JSON.stringify([l])))[0]; }catch(e){ pick=c2; } } fromCloud.push(id); }
+    else if(!same) toCloud++;
+    out.push(pick);
+  }
+  var cd=0; for(k in del){ if(del.hasOwnProperty(k)&&!cloudDel[k]) cd++; }
+  return {list:out, del:del, fromCloud:fromCloud, dropped:dropped, toCloud:toCloud+cd};
+}
+function _pjParseDoc(d){ var v=d&&d.exists&&d.data(); if(!v) return null; var arr=null, del={};
+  try{ arr=JSON.parse(v.data||'[]'); }catch(e){ return null; } try{ del=JSON.parse(v.del||'{}')||{}; }catch(e){ del={}; }
+  return Array.isArray(arr)?{list:arr,del:del,at:v.updatedAt||''}:null; }
+function _pjCloudGet(){ var ref=db.collection('fieldbid').doc('projs'), g; try{ g=ref.get({source:'server'}); }catch(e){ g=ref.get(); }
+  return Promise.race([g, new Promise(function(_,rej){ setTimeout(function(){ rej(new Error('timeout')); },12000); })]); }
+// Bring the cloud list into this device's list. Returns what to send back, or null when it cannot be done safely.
+function _pjJoin(cd, preferLocal){
+  var raw=localStorage.getItem('fb6_projs')||'[]', loc; try{ loc=JSON.parse(raw); }catch(e){ return null; } if(!Array.isArray(loc)) return null;
+  if(window._pjPreferLocalOnce){ preferLocal=true; window._pjPreferLocalOnce=false; }
+  try{ if(!localStorage.getItem('fb6_pjV1')&&loc.length&&typeof db!=='undefined'&&db){   // one safety copy of this device's list before the first join
+    var tag=new Date().toISOString().replace(/[:.]/g,'-');
+    db.collection('fieldbid').doc('bk__before-jobsync-'+tag).set({data:_stripPhotosFromJson(raw),count:loc.length,savedAt:new Date().toISOString(),note:'this device before job-by-job sync'})
+      .then(function(){ try{ localStorage.setItem('fb6_pjV1',tag); }catch(e){} }).catch(function(){}); } }catch(e){}
+  var m=_pjMerge(loc, cd.list||[], cd.del, !!preferLocal);
+  if((m.fromCloud.length||m.dropped)&&window._fbMassLoss&&window._fbMassLoss(m.list.length)) return null;
+  var js=JSON.stringify(m.list);
+  if(m.fromCloud.length||m.dropped){
+    window._pjNoStamp=true; window._jbWhy='deleted on your other device';
+    try{ localStorage.setItem('fb6_projs',js); }catch(e){ window._pjNoStamp=false; window._jbWhy=null; return null; }
+    window._pjNoStamp=false; window._jbWhy=null;
+  }
+  _pjDelSet(m.del);
+  return {send:_stripPhotosFromJson(js), del:m.del, n:m.list.length, fromCloud:m.fromCloud, dropped:m.dropped, needPush:m.toCloud>0};
+}
+function _pjAfterRemote(j){
+  if(!j||!(j.fromCloud.length||j.dropped)) return;
+  try{ if(window._projRemoteRefresh) window._projRemoteRefresh(j.fromCloud); }catch(e){}
+  try{ var jl=document.getElementById('jobsList'); if(jl&&jl.offsetParent&&window.renderJobsList) window.renderJobsList(); }catch(e){}
+  try{ if(typeof renderNHome==='function') renderNHome(); else if(window.renderNHome) window.renderNHome(); }catch(e){}
+  try{ if(typeof updateHomeStats==='function') updateHomeStats(); }catch(e){}
+  var n=j.fromCloud.length+j.dropped; try{ toast('🔄 Updated from your other device · '+n+' job'+(n>1?'s':'')); }catch(e){}
+}
+// Check the cloud now and then (every minute while open, when the app comes back to the screen, when back online).
+function _pjSync(){
+  try{ if(window._fbHalt||window._pjBusy||!window._fbCloudReady||document.hidden) return; if(typeof db==='undefined'||!db) return;
+    var u=firebase.auth().currentUser; if(!u) return; }catch(e){ return; }
+  window._pjBusy=true;
+  _pjCloudGet().then(function(d){
+    var cd=_pjParseDoc(d); if(!cd) return;
+    if(cd.at&&cd.at===window._pjSeen&&!window._pjNeedPush) return;
+    var j=_pjJoin(cd,false); if(!j) return; window._pjSeen=cd.at;
+    _pjAfterRemote(j);
+    if(j.needPush||window._pjNeedPush){ window._pjNeedPush=false; if(typeof save==='function') save(); }
+  }).catch(function(){}).then(function(){ window._pjBusy=false; });
+}
+window._pjSync=_pjSync;
+setInterval(_pjSync,60000);
+document.addEventListener('visibilitychange',function(){ if(!document.hidden) setTimeout(_pjSync,800); });
+window.addEventListener('online',function(){ setTimeout(_pjSync,1500); });
 // the bin also lives in the cloud: bring entries from there that this phone does not have (e.g. after clearing Chrome's data)
 (function(){ try{ firebase.auth().onAuthStateChanged(function(u){
   if(!u||u.isAnonymous||window._jbPullRan) return; window._jbPullRan=true;
@@ -3239,8 +3352,12 @@ function save() {
   if (window._fbFresh && !window._fbCloudReady) { window._fbSavePending=true; if(window.DBG)DBG('save adiado: aparelho limpo, aguardando nuvem'); return; }
   // Stamp the moment local data changed, so cloud-load can avoid clobbering newer local edits.
   try{ localStorage.setItem('fb6_localTs', new Date().toISOString()); }catch(e){}
+  window._fbUnsynced=true; window._fbSaveGen=(window._fbSaveGen||0)+1;
   clearTimeout(_saveTimer);
-  _saveTimer = setTimeout(function() {
+  _saveTimer = setTimeout(_saveRun, 1000);
+}
+function _saveRun() {
+  {
     if (typeof db === 'undefined' || !db) return;
     if (!firebase.auth().currentUser) {
       if (_saveRetry < 20) { _saveRetry++; _saveTimer = setTimeout(save, 400); }
@@ -3257,6 +3374,21 @@ function save() {
       }).catch(function(){ window._fbCountFetching=false; _saveTimer=setTimeout(save,3000); });
       return;
     }
+    // Job list: join with the cloud copy first (job by job). If the cloud cannot be read, the job list is NOT sent
+    // this time (it would overwrite the other device's changes); the 1-minute check sends it when the cloud answers.
+    if (!window._pjReady) {
+      _pjCloudGet().then(function(d){
+        var cd=_pjParseDoc(d);
+        if(cd){ var j=_pjJoin(cd,false); window._pjSend=j; if(j){ window._pjSeen=cd.at; _pjAfterRemote(j); } }
+        else if(d&&!d.exists) window._pjSend={send:_stripPhotosFromJson(localStorage.getItem('fb6_projs')||'[]'),del:_pjDelGet()};
+        else window._pjSend=null;
+      }, function(){ window._pjSend=null; }).then(function(){ window._pjReady=true; _saveTimer=setTimeout(_saveRun,0); });
+      return;
+    }
+    window._pjReady=false;
+    var _pjS=window._pjSend; window._pjSend=null;
+    if(!_pjS) window._pjNeedPush=true;
+    var _gen=window._fbSaveGen;
     var ts = new Date().toISOString();
     var col = db.collection('fieldbid');
     var ls = window.localStorage;
@@ -3271,11 +3403,13 @@ function save() {
         if (_PHOTO_KEYS[k]) v = _stripPhotosFromJson(v);
         if (v.length > 1000000) { oversized = k; continue; }
         if (k === 'projs') {
+          if (!_pjS) continue;   // the current list on this device (already joined with the cloud, plus any edit made since)
           var _np=0; try{ _np=JSON.parse(v).length; }catch(e){ _np=-1; }
           if (_np<0 || (window._fbMassLoss&&window._fbMassLoss(_np))) { if(window._fbProtectAlert) window._fbProtectAlert(_np<0?0:_np); continue; }
           window._fbPendingProjCount=_np; window._fbPendingProjJson=v;
         }
-        batch.set(col.doc(k), { data: v, updatedAt: ts });
+        if (k === 'projs') batch.set(col.doc(k), { data: v, updatedAt: ts, del: JSON.stringify(_pjDelGet()) });
+        else batch.set(col.doc(k), { data: v, updatedAt: ts });
         wrote++;
       }
     }
@@ -3298,13 +3432,14 @@ function save() {
     batch.commit()
       .then(function() {
         clearTimeout(_stuck);
-        if(!oversized) setFbStatus('connected');
+        if(!oversized) setFbStatus(_pjS?'connected':'error');
+        if(_pjS){ window._pjSeen=ts; if(window._fbSaveGen===_gen) window._fbUnsynced=false; }
         if(typeof window._fbPendingProjCount==='number'){ window._fbCloudProjCount=window._fbPendingProjCount; try{ _fbDailySnapshot(window._fbPendingProjJson,window._fbPendingProjCount); }catch(e){} try{ _fbHourSnapshot(window._fbPendingProjJson,window._fbPendingProjCount); }catch(e){} window._fbPendingProjCount=null; window._fbPendingProjJson=null; }
         // Back up photos separately (own collection, chunked, only when changed)
         if(typeof backupPhotos==='function'){ try{ backupPhotos(); }catch(e){} }
       })
-      .catch(function(e) { clearTimeout(_stuck); setFbStatus('error'); console.warn('Save error:', e && e.message); });
-  }, 1000);
+      .catch(function(e) { clearTimeout(_stuck); setFbStatus('error'); window._pjNeedPush=true; console.warn('Save error:', e && e.message); });
+  }
 }
 
 // Daily copy of the project list (bk__YYYY-MM-DD), last 14 days kept. Normal sync never touches these.
@@ -4025,6 +4160,7 @@ function fbLoad() {
       var _forceCloud=false; try{ _forceCloud=sessionStorage.getItem('fb6_forceCloud')==='1'; sessionStorage.removeItem('fb6_forceCloud'); }catch(e){}
       if (!_forceCloud && !window._fbFresh && localTs && newestCloud && localTs > newestCloud) {
         console.warn('FieldBid: local newer than cloud, keeping local and re-saving.');
+        window._pjPreferLocalOnce=true;   // the job list is still JOINED with the cloud on that save, so the other device's jobs stay
         try{ localStorage.setItem('fb6_cloudPulled',new Date().toISOString()); }catch(e){}
         setFbStatus('connected');
         if (typeof save === 'function') save();
@@ -4055,11 +4191,18 @@ function fbLoad() {
         // Cloud data has no photos (they live only on this device).
         // Re-attach the local photos so they aren't lost on reload. This also
         // protects photos that the restore already brought back.
+        if (id === 'projs' && !_forceCloud && localStorage.getItem('fb6_projs')) {
+          // join job by job: jobs only on this device are kept, the newer copy of each job wins
+          var _cdj=null; try{ _cdj={list:JSON.parse(raw), del:JSON.parse(d.del||'{}')||{}, at:d.updatedAt||''}; }catch(e){ _cdj=null; }
+          var _jj=(_cdj&&Array.isArray(_cdj.list))?_pjJoin(_cdj,false):null;
+          if(_jj){ window._pjSeen=_cdj.at; if(_jj.needPush) window._pjNeedPush=true; loaded++; return; }
+        }
         if (_PHOTO_KEYS[id]) {
           var localRaw = localStorage.getItem('fb6_' + id);
           if (localRaw) { try { raw = _mergeLocalPhotos(raw, localRaw); } catch(e){} }
         }
-        localStorage.setItem('fb6_' + id, raw);
+        if (id === 'projs') window._pjNoStamp=true;
+        try{ localStorage.setItem('fb6_' + id, raw); } finally { if (id === 'projs') window._pjNoStamp=false; }
         loaded++;
       });
       if(window.DBG)DBG('DADOS chegaram da nuvem ('+docs.length+' docs)');
@@ -10329,6 +10472,19 @@ window.generateInvoicePDF=generateInvoicePDF;
 // Refresh the WorkLog summary whenever the Estimator is drawn (open or edit).
 (function(){ var _re=renderEst; renderEst=function(){ var r=_re.apply(this,arguments); try{ if(window._wlSyncSummary) window._wlSyncSummary(); }catch(e){} try{ renderJobHeader(); }catch(e){} try{ renderOptBar(); }catch(e){} return r; }; window.renderEst=renderEst; })();
 
+// The other device changed the job that is open here: show its copy, unless a sheet is open (you are editing).
+window._projRemoteRefresh=function(ids){
+  try{ if(!currentProj||!ids||ids.indexOf(currentProj.id)<0) return;
+    var ovs=document.querySelectorAll('.overlay'); for(var o=0;o<ovs.length;o++){ var st=getComputedStyle(ovs[o]); if(ovs[o].classList.contains('on')||st.display!=='none'){ window._pjStaleOpen=true; return; } }
+    var ps=loadProjs(), p=null; for(var i=0;i<ps.length;i++){ if(ps[i].id===currentProj.id){ p=ps[i]; break; } } if(!p) return;
+    window._pjStaleOpen=false;
+    currentProj=p; window.currentProj=p;
+    fieldAreas=p.areas?JSON.parse(JSON.stringify(p.areas)):[]; window.fieldAreas=fieldAreas;
+    estItems=p.estItems?JSON.parse(JSON.stringify(p.estItems)):[]; window.estItems=estItems;
+    quoteInfo=p.quoteInfo?JSON.parse(JSON.stringify(p.quoteInfo)):{client:p.name,address:p.address||''}; window.quoteInfo=quoteInfo;
+    try{ updateProjHeader(); }catch(e){} try{ if(window.renderFA) window.renderFA(); }catch(e){} try{ renderEst(); }catch(e){}
+  }catch(e){}
+};
 function openJobFromList(pid){
   _fbTouch(pid);
   if(currentProj && currentProj.id === pid){
@@ -13225,8 +13381,9 @@ document.getElementById('confirmYes').addEventListener('click', function() {
 }); // end DOMContentLoaded
 
 window.addEventListener('beforeunload', function(e){
+  var _pend=!!window._fbUnsynced;   // something has not reached the cloud yet
   if(typeof save === 'function') save();
-  if(window.fieldAreas && window.fieldAreas.length > 0){
+  if(_pend){
     e.preventDefault();
     e.returnValue = 'You have unsaved data. Are you sure you want to leave?';
   }
