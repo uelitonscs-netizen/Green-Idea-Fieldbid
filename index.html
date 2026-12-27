@@ -1653,7 +1653,7 @@ textarea.fi-ta{resize:none;min-height:44px;line-height:1.35;font-family:inherit;
 
   </div>
 
-  <div style="margin-top:auto;padding:16px 24px 32px;text-align:center;font-size:11px;color:#d1d5db">FieldBid · Green Idea Insulation<br><span id="fbBuild" style="font-size:10px;color:#9ca3af">build v20261227-1900</span></div>
+  <div style="margin-top:auto;padding:16px 24px 32px;text-align:center;font-size:11px;color:#d1d5db">FieldBid · Green Idea Insulation<br><span id="fbBuild" style="font-size:10px;color:#9ca3af">build v20261227-2000</span></div>
 </div>
 
 <div id="field-app">
@@ -5089,6 +5089,14 @@ function fbClientView(c,onBack){
 window.fbClientView=fbClientView;
 // ══ Insurance certificate (COI) request: an email to your insurance agent with the certificate holder, the address,
 // where to send it, the job address and the usual requirements. The agent's name and email are kept in Settings (cfg.coi).
+// Same client name as a saved client / another job → fill ONLY the empty phone and email (never overwrite).
+function _clFillQi(qi,fallbackName){ try{ if(!qi) return ''; var nm=String(qi.client||fallbackName||'').trim(); if(!nm) return '';
+  var needE=!String(qi.email||'').trim(), needP=!String(qi.phone||'').trim(); if(!needE&&!needP) return '';
+  var c=_clFindByName(nm); if(!c) return ''; var got=[];
+  if(needE&&String(c.email||'').trim()){ qi.email=String(c.email).trim(); got.push('email'); }
+  if(needP&&String(c.phone||'').trim()){ qi.phone=String(c.phone).trim(); got.push('phone'); }
+  return got.join(' & '); }catch(e){ return ''; } }
+window._clFillQi=_clFillQi;
 function _clFindByName(nm){ var B=_clBook(), k=_clNorm(nm); for(var i=0;i<B.length;i++){ if(_clNorm(B[i].name)===k||(B[i].aliases||[]).indexOf(k)>=0) return B[i]; } return null; }
 function fbCoiRequest(c,job,onDone){
   c=c||{name:'',jobs:[]}; var A=(typeof cfg!=='undefined'&&cfg&&cfg.coi)||{};
@@ -8090,6 +8098,7 @@ function renderQuote(){
   // Always reset the WorkLog button to its default state for the current quote,
   // so a transient "Sent!" from a previous send never sticks to another project.
   (function(){var _wb=document.getElementById('sendWLBtn');if(_wb){_wb.textContent='🔗 Send to WorkLog';_wb.disabled=false;_wb.style.opacity='1';_wb.style.background='#1a6b2a';}})();
+  (function(){ var _f=_clFillQi(quoteInfo,currentProj&&currentProj.name); if(_f){ try{ saveProjAreas(); }catch(e){} try{ toast('📇 '+_f+' filled from '+quoteInfo.client); }catch(e){} } })();
   document.getElementById('qClient').textContent=quoteInfo.client||'Tap to add';
   document.getElementById('qAddress').textContent=quoteInfo.address||'Tap to add';
   (function(){ var _te=document.getElementById('qTitle'); if(!_te) return; var _t=String(quoteInfo.title||'').trim(), _d=_t?'':_qTitleOf(currentProj,quoteInfo); _te.textContent=_t||(_d?_d+' · from the name':'e.g. Spray Foam · Removal · Roxul'); _te.style.opacity=_t?'1':'.6'; })();
@@ -13154,6 +13163,8 @@ function openEstimateEmail(bytes, fname, pid, kind){
   var cp=(typeof currentProj!=='undefined'&&currentProj)?currentProj:window.currentProj;
   if(!p&&cp){ for(var j=0;j<ps.length;j++){ if(ps[j].id===cp.id){ p=ps[j]; break; } } }
   var qi=(p&&p.quoteInfo)?p.quoteInfo:(window.quoteInfo||{});
+  if(p&&!String(qi.email||'').trim()){ try{ if(!p.quoteInfo) p.quoteInfo=qi; if(_clFillQi(p.quoteInfo,p.name)){ qi=p.quoteInfo; saveProjs(ps);
+    if(cp&&cp.id===p.id&&window.quoteInfo){ if(!String(window.quoteInfo.email||'').trim()) window.quoteInfo.email=qi.email; if(!String(window.quoteInfo.phone||'').trim()&&qi.phone) window.quoteInfo.phone=qi.phone; } } }catch(e){} }
   var to=String(qi.email||'').trim(), client=String(qi.client||(p&&p.name)||'').trim(), addr=String(qi.address||(p&&p.address)||'').trim();
   var first=client.split(/\s+/)[0]||'';
   var subject='Insulation estimate — '+(addr||client||'Green Idea Insulation');
