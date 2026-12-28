@@ -1662,7 +1662,7 @@ textarea.fi-ta{resize:none;min-height:44px;line-height:1.35;font-family:inherit;
 
   </div>
 
-  <div style="margin-top:auto;padding:16px 24px 32px;text-align:center;font-size:11px;color:#d1d5db">FieldBid · Green Idea Insulation<br><span id="fbBuild" style="font-size:10px;color:#9ca3af">build v20261228-1500</span></div>
+  <div style="margin-top:auto;padding:16px 24px 32px;text-align:center;font-size:11px;color:#d1d5db">FieldBid · Green Idea Insulation<br><span id="fbBuild" style="font-size:10px;color:#9ca3af">build v20261228-1700</span></div>
 </div>
 
 <div id="field-app">
@@ -13787,7 +13787,10 @@ function computeMaterialUsage(items){
     else if(t==='oc'){ var oi=_priced(it)||_num(it.ocInch); if(!oi) assumed.push((it.name||'item')+': no open cell thickness'); ocBF+=sf*oi; }
     else if(t==='hybrid'){ var h=_hyb(it); if(!h.cc||!h.oc) assumed.push((it.name||'item')+': hybrid thickness not set — assumed '+(h.cc||2)+'" cc + '+(h.oc||5)+'" oc'); ccBF+=sf*(h.cc||2); ocBF+=sf*(h.oc||5); }
     else if(t==='cel'){
-      var per=(typeof getCelSqftPerBag==='function')?getCelSqftPerBag(_num(it.celR)||_rFrom(it)||30,false):35;
+      // dense pack (walls) uses the dense table; it was always read as loose attic fill (too few bags)
+      var _dn=false; try{ var _mt=String(it.matType||'').toLowerCase(), _pr=it.productId?getProd(it.productId):null;
+        _dn=_mt==='cel_dense'||it.productId==='p27'||/dense/i.test(String(_pr&&_pr.name||''))||(_mt!=='cel_blown'&&isCelDensePack(it.name,it.notes)); }catch(e){}
+      var per=(typeof getCelSqftPerBag==='function')?getCelSqftPerBag(_num(it.celR)||_rFrom(it)||(_dn?13:30),_dn):35;
       if(per>0)celBags+=Math.ceil(sf/per);
     }
     else if(t==='fg'){
