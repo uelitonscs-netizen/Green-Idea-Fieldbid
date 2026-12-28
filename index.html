@@ -1662,7 +1662,7 @@ textarea.fi-ta{resize:none;min-height:44px;line-height:1.35;font-family:inherit;
 
   </div>
 
-  <div style="margin-top:auto;padding:16px 24px 32px;text-align:center;font-size:11px;color:#d1d5db">FieldBid · Green Idea Insulation<br><span id="fbBuild" style="font-size:10px;color:#9ca3af">build v20261228-1700</span></div>
+  <div style="margin-top:auto;padding:16px 24px 32px;text-align:center;font-size:11px;color:#d1d5db">FieldBid · Green Idea Insulation<br><span id="fbBuild" style="font-size:10px;color:#9ca3af">build v20261228-1800</span></div>
 </div>
 
 <div id="field-app">
@@ -12317,6 +12317,29 @@ function buildCovSettings(){
   }); })(rs[r]); }
 }
 window.buildCovSettings=buildCovSettings; try{ buildCovSettings(); }catch(e){}
+// Cellulose: typing the depth (inches) fills the R-value from the GreenFiber table (dense pack = wall table,
+// open blown = attic installed depth). Typing the R-value fills the depth only when the depth is empty.
+function _celRFromInch(inch,dense){
+  var tbl=dense?CEL_DENSE_TABLE:CEL_LOOSE_TABLE, x=Number(inch)||0; if(!(x>0)||!tbl||!tbl.length) return 0;
+  var pts=tbl.map(function(r){ return [r[1],r[0]]; });            // [depth, R]
+  if(x<=pts[0][0]) return Math.round(pts[0][1]*x/pts[0][0]);
+  for(var i=1;i<pts.length;i++){ if(x<=pts[i][0]){ var a=pts[i-1], b=pts[i]; return Math.round(a[1]+(b[1]-a[1])*(x-a[0])/(b[0]-a[0])); } }
+  var L=pts[pts.length-1]; return Math.round(L[1]*x/L[0]);
+}
+window._celRFromInch=_celRFromInch;
+function _celIsDenseSel(){ var c=document.getElementById('fa_mat_cat'); return !!(c&&String(c.value).indexOf('dense')>=0); }
+document.addEventListener('input',function(e){
+  var t=e.target; if(!t||!t.id) return;
+  if(t.id==='fa_cel_inch'){ var r=_celRFromInch(parseFloat(t.value),_celIsDenseSel()), re=document.getElementById('fa_cel_r');
+    if(re&&r>0){ re.value=r; try{ re.dispatchEvent(new Event('change',{bubbles:true})); }catch(_e){} } }
+  else if(t.id==='fa_cel_r'){ var ie=document.getElementById('fa_cel_inch'), rv=parseFloat(t.value);
+    if(ie&&!String(ie.value).trim()&&rv>0&&typeof getCelDepth==='function'){ /* filled on blur, so typing "2" of "20" doesn't set a depth */ } }
+},true);
+document.addEventListener('change',function(e){
+  var t=e.target; if(!t||t.id!=='fa_cel_r') return;
+  var ie=document.getElementById('fa_cel_inch'), rv=parseFloat(t.value);
+  if(ie&&!String(ie.value).trim()&&rv>0&&typeof getCelDepth==='function'){ var d=getCelDepth(rv,_celIsDenseSel()); if(d>0) ie.value=d; }
+},true);
 (function(){
   var head=document.getElementById('covHead'), body=document.getElementById('covBody'), chev=document.getElementById('covChev');
   if(!head||!body) return;
