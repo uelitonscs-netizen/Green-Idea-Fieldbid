@@ -1653,7 +1653,7 @@ textarea.fi-ta{resize:none;min-height:44px;line-height:1.35;font-family:inherit;
 
   </div>
 
-  <div style="margin-top:auto;padding:16px 24px 32px;text-align:center;font-size:11px;color:#d1d5db">FieldBid · Green Idea Insulation<br><span id="fbBuild" style="font-size:10px;color:#9ca3af">build v20261227-2000</span></div>
+  <div style="margin-top:auto;padding:16px 24px 32px;text-align:center;font-size:11px;color:#d1d5db">FieldBid · Green Idea Insulation<br><span id="fbBuild" style="font-size:10px;color:#9ca3af">build v20261228-1500</span></div>
 </div>
 
 <div id="field-app">
@@ -12243,13 +12243,21 @@ function buildCovSettings(){
        '<input class="st-inp cov-in" data-k="'+d.k+'" type="text" inputmode="decimal" placeholder="'+((av&&av.sf>0)?av.sf:(d.def||'—'))+'" value="'+(v>0?v:'')+'" style="width:84px'+(v>0?';border-color:#38bdf8;color:#7dd3fc':'')+'"></div>';
   }
   if(inSub) h+='</details>';
+  // keep the open groups open and the screen where it was when the list is rebuilt
+  var _op=[], _dd=box.querySelectorAll('details'); for(var o=0;o<_dd.length;o++) if(_dd[o].open) _op.push(o);
+  var _sy=window.scrollY, _sc=box.closest?box.closest('.ep,.scr,[style*="overflow"]'):null, _st=_sc?_sc.scrollTop:0;
   box.innerHTML=h;
+  _dd=box.querySelectorAll('details'); for(var o2=0;o2<_op.length;o2++) if(_dd[_op[o2]]) _dd[_op[o2]].open=true;
+  try{ if(_sc) _sc.scrollTop=_st; window.scrollTo(0,_sy); }catch(e){}
   var c=document.getElementById('covCount'); if(c) c.textContent=n?(n+' editado'+(n>1?'s':'')):'valores de fábrica';
   var ins=box.querySelectorAll('.cov-in');
   for(var j=0;j<ins.length;j++){ (function(el){ el.addEventListener('change',function(){
     var k=el.getAttribute('data-k'), v=parseFloat(String(el.value).replace(',','.'))||0;
     if(v>0) window.matCost[k]=v; else delete window.matCost[k];
-    saveMatCost(); buildCovSettings(); if(typeof renderQuote==='function') renderQuote(); if(typeof renderEst==='function'){ try{ renderEst(); }catch(e){} }
+    saveMatCost();
+    el.style.borderColor=v>0?'#38bdf8':''; el.style.color=v>0?'#7dd3fc':''; if(!(v>0)) el.value='';
+    try{ var _n=0; for(var _i=0;_i<COV_DEFS.length;_i++) if(Number(window.matCost[COV_DEFS[_i].k])>0) _n++; var _c=document.getElementById('covCount'); if(_c) _c.textContent=_n?(_n+' editado'+(_n>1?'s':'')):'valores de fábrica'; }catch(e){}
+    if(typeof renderQuote==='function') renderQuote(); if(typeof renderEst==='function'){ try{ renderEst(); }catch(e){} }
   }); })(ins[j]); }
   var rs=box.querySelectorAll('[data-cov-reset]');
   for(var r=0;r<rs.length;r++){ (function(a){ a.addEventListener('click',function(ev){ ev.preventDefault();
@@ -12260,7 +12268,7 @@ window.buildCovSettings=buildCovSettings; try{ buildCovSettings(); }catch(e){}
 (function(){
   var head=document.getElementById('covHead'), body=document.getElementById('covBody'), chev=document.getElementById('covChev');
   if(!head||!body) return;
-  head.addEventListener('click',function(){ var open=body.style.display!=='none'; body.style.display=open?'none':'block'; if(chev) chev.style.transform=open?'':'rotate(180deg)'; if(!open){ try{ covAvgRefresh(false); }catch(e){} } });
+  head.addEventListener('click',function(){ var open=body.style.display!=='none'; if(!open){ try{ buildCovSettings(); }catch(e){} } body.style.display=open?'none':'block'; if(chev) chev.style.transform=open?'':'rotate(180deg)'; if(!open){ try{ covAvgRefresh(false); }catch(e){} } });
 })();
 
 document.getElementById('feSaveBtn').addEventListener('click',function(){
