@@ -1124,6 +1124,15 @@ body.nv-jobs #estFab{display:none!important;}
 #n5ModeHint{font-size:12px;font-weight:600;color:var(--n-blue);margin:0 0 10px;}
 #n5ModeHint button{margin-left:6px;border:1px solid var(--n-border);background:var(--n-blue-soft);color:var(--n-blue);border-radius:8px;padding:3px 9px;font-weight:800;font-size:12px;}
 .mrow-qw{flex:none;width:52px;}
+.mrow-nw{flex:none;width:44px;}
+.mrow-nb{width:44px;height:46px;border-radius:10px;border:1px solid var(--n-border);background:var(--n-surface2);font-size:17px;opacity:.5;padding:0;}
+.mrow-nb.on{opacity:1;background:#fff6e0;border-color:#f0b43c;}
+.mrow-nb.rq{height:40px;width:40px;}
+.mrow-note{margin:-2px 0 10px;}
+.mrow-note input{width:100%;box-sizing:border-box;background:#fff6e0;border:1px solid #f0b43c;border-radius:10px;padding:9px 11px;font-size:15px;color:#6b4a00;}
+.n2dims .card-dim-row.dim-note,.card-dims .card-dim-row.dim-note,.wo-dims .card-dim-row.dim-note{font-family:var(--n-font,Inter,system-ui,sans-serif)!important;font-size:12.5px!important;font-weight:700!important;color:#a16207!important;letter-spacing:0!important;}
+.card-dim-row.dim-note{font-family:var(--n-font-d,inherit);font-size:12.5px;font-weight:700;color:#a16207;margin:-2px 0 4px 10px;white-space:normal;}
+@media (max-width:440px){ .mrow-nw{width:34px;} .mrow-nb{width:34px;font-size:14px;} .mrow-nb.rq{width:34px;} }
 .mrow-q{width:52px;height:46px;border-radius:10px;border:1px solid var(--n-border);background:var(--n-surface2);color:var(--n-text);font-weight:800;font-size:15px;font-family:var(--n-font-d);-webkit-user-select:none;user-select:none;}
 .mrow-q.on{background:var(--n-green-soft);border-color:var(--n-green);color:var(--n-green-ink);}
 .mrow-q.rq{height:40px;width:48px;flex:none;}
@@ -6166,6 +6175,7 @@ function formatDimRows(a, opts){
       var resq=(typeof calcRoofRow==='function')?calcRoofRow(rq):{detail:''};
       body9+='<div class="card-dim-row"><strong>'+esc(dq.name)+'</strong></div>';
       body9+='<div class="card-dim-row">'+esc(resq.detail||dq.f)+'</div>';
+      if(String(rq.n||'').trim()) body9+='<div class="card-dim-row dim-note">\ud83d\udcdd '+esc(String(rq.n).trim())+'</div>';
     }
     if(a.roofWaste)body9+='<div class="card-dim-row">+10% waste</div>';
     if(hasGable)body9+='<div class="card-dim-row" style="color:#ff8a80;font-weight:700">⚠️ Gable ×2 applied (both slopes)</div>';
@@ -6187,6 +6197,7 @@ function formatDimRows(a, opts){
       var _q = Math.max(1,Math.round(Number(rows[i].q)||1));
       var sf = Math.round(l*hh*_q*100)/100;
       lines.push('<div class="card-dim-row">'+esc(lr)+' \u00d7 '+esc(hr)+(_q>1?' \u00d7'+_q:'')+' = <strong>'+sf+'</strong> SF</div>');
+      if(String(rows[i].n||'').trim()) lines.push('<div class="card-dim-row dim-note">\ud83d\udcdd '+esc(String(rows[i].n).trim())+'</div>');
     }
   }
   if(!lines.length)return '';
@@ -9407,6 +9418,47 @@ function _n5RowsQty(mode){
       function(){ var R=mode==='wall'?wallRows:floorRows; _n5AskQty(_n5Q(R[ix].q),function(n){ R[ix].q=n; btn.textContent='×'+n; btn.classList.toggle('on',n>1); recalcSF(); }); }); })(w.querySelector('.mrow-q'),idx);
   }
 }
+// rows: 📝 note for ONE line of measurements (Takeoff card + Work Order; never on the client estimate)
+function _rowNoteField(after,get,set){
+  var w=document.createElement('div'); w.className='mrow-note';
+  w.innerHTML='<input type="text" maxlength="80" placeholder="Note for this line (e.g. over the garage)">';
+  var inp=w.firstChild; inp.value=get()||''; inp.addEventListener('input',function(){ set(inp.value); });
+  after.parentNode.insertBefore(w,after.nextSibling); return w;
+}
+function _rowNoteBtn(btn,field,get,set){
+  function paint(){ btn.classList.toggle('on',!!String(get()||'').trim()); }
+  paint();
+  btn.onclick=function(e){ e.preventDefault(); e.stopPropagation();
+    if(field.style.display==='none'){ field.style.display=''; var i=field.querySelector('input'); if(i) i.focus(); }
+    else if(!String(get()||'').trim()) field.style.display='none';
+    else { var i2=field.querySelector('input'); if(i2) i2.focus(); } };
+  field.querySelector('input').addEventListener('input',paint);
+}
+function _rowNotes(mode){
+  var rows=mode==='wall'?wallRows:floorRows, cont=document.getElementById(mode==='wall'?'mRowsContainer':'mFloorRowsContainer'); if(!cont) return;
+  var rs=cont.querySelectorAll('.mrow'); for(var i=0;i<rs.length;i++){ var r=rs[i], idx=+r.getAttribute('data-row'); if(r.querySelector('.mrow-nw')) continue;
+    var w=document.createElement('div'); w.className='mrow-nw'; w.innerHTML='<div class="mrow-lbl">'+(idx===0?'Note':'')+'</div><button type="button" class="mrow-nb" title="Note for this line">📝</button>';
+    var del=r.querySelector('.mrow-del'); if(del) r.insertBefore(w,del); else r.appendChild(w);
+    (function(ix){ var R=function(){ return (mode==='wall'?wallRows:floorRows)[ix]||{}; };
+      var f=_rowNoteField(r,function(){ return R().n; },function(v){ R().n=v; });
+      if(!String(R().n||'').trim()) f.style.display='none';
+      _rowNoteBtn(w.querySelector('.mrow-nb'),f,function(){ return R().n; });
+    })(idx);
+  }
+}
+function _roofNotes(){
+  var cont=document.getElementById('roofRowsContainer'); if(!cont) return;
+  var blocks=cont.children; for(var i=0;i<blocks.length&&i<roofRows.length;i++){ var hd=blocks[i].firstElementChild; if(!hd||hd.querySelector('.mrow-nb')) continue;
+    var b=document.createElement('button'); b.type='button'; b.className='mrow-nb rq'; b.textContent='📝'; b.title='Note for this section';
+    var del=hd.querySelector('.mrow-del'); if(del) hd.insertBefore(b,del); else hd.appendChild(b);
+    (function(ix,blk){ var f=document.createElement('div'); f.className='mrow-note'; f.style.margin='6px 0 0';
+      f.innerHTML='<input type="text" maxlength="80" placeholder="Note for this section (e.g. over the garage)">'; blk.appendChild(f);
+      var inp=f.firstChild; inp.value=roofRows[ix].n||''; inp.addEventListener('input',function(){ roofRows[ix].n=inp.value; });
+      if(!String(roofRows[ix].n||'').trim()) f.style.display='none';
+      _rowNoteBtn(b,f,function(){ return roofRows[ix]&&roofRows[ix].n; });
+    })(i,blocks[i]);
+  }
+}
 function _n5RoofQty(){
   var cont=document.getElementById('roofRowsContainer'); if(!cont) return;
   var blocks=cont.children; for(var i=0;i<blocks.length&&i<roofRows.length;i++){ var hd=blocks[i].firstElementChild; if(!hd||hd.querySelector('.rq')) continue;
@@ -9474,10 +9526,10 @@ function n5Bar(){
 }
 (function(){
   // rows / roof rows / recalc / open
-  var _rr=renderRows; renderRows=function(mode){ var r=_rr.apply(this,arguments); try{ _n5RowsQty(mode); }catch(e){} return r; }; window.renderRows=renderRows;
-  var _rrf=renderRoofRows; renderRoofRows=function(){ var r=_rrf.apply(this,arguments); try{ _n5RoofQty(); }catch(e){} return r; }; window.renderRoofRows=renderRoofRows;
+  var _rr=renderRows; renderRows=function(mode){ var r=_rr.apply(this,arguments); try{ _n5RowsQty(mode); }catch(e){} try{ _rowNotes(mode); }catch(e){} return r; }; window.renderRows=renderRows;
+  var _rrf=renderRoofRows; renderRoofRows=function(){ var r=_rrf.apply(this,arguments); try{ _n5RoofQty(); }catch(e){} try{ _roofNotes(); }catch(e){} return r; }; window.renderRoofRows=renderRoofRows;
   var _rc=recalcSF; recalcSF=function(){ var r=_rc.apply(this,arguments); try{ var b=document.getElementById('faSaveBtn'), v=Number(document.getElementById('fa_sf').value)||0; if(b) b.textContent=(editFAIdx>=0?'Update':'Add Area')+(v>0?' · '+fmtN(Math.round(v*10)/10)+' SF':''); }catch(e){} return r; }; window.recalcSF=recalcSF;
-  var _of=openFAModal; openFAModal=function(idx){ window._n5ModeManual=false; window._n5ChipPick=''; var r=_of.apply(this,arguments); try{ _n5ModeLabels(); _n5ModeHint(''); n5SyncChips(); _n5MultLabels(); _n5RowsQty('wall'); _n5RowsQty('floor'); recalcSF(); }catch(e){} return r; }; window.openFAModal=openFAModal;
+  var _of=openFAModal; openFAModal=function(idx){ window._n5ModeManual=false; window._n5ChipPick=''; var r=_of.apply(this,arguments); try{ _n5ModeLabels(); _n5ModeHint(''); n5SyncChips(); _n5MultLabels(); _n5RowsQty('wall'); _n5RowsQty('floor'); try{ _rowNotes('wall'); _rowNotes('floor'); }catch(_e){} recalcSF(); }catch(e){} return r; }; window.openFAModal=openFAModal;
   var _tm=window.toggleMultiplier; if(_tm){ window.toggleMultiplier=function(){ var r=_tm.apply(this,arguments); _n5MultLabels(); return r; }; }
   var mb=document.getElementById('multToggleBtn'); if(mb) mb.addEventListener('click',function(){ setTimeout(_n5MultLabels,0); });
   // mode hint + manual flag
