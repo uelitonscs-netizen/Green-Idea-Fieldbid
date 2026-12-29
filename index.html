@@ -1700,7 +1700,7 @@ textarea.fi-ta{resize:none;min-height:44px;line-height:1.35;font-family:inherit;
 
   </div>
 
-  <div style="margin-top:auto;padding:16px 24px 32px;text-align:center;font-size:11px;color:#d1d5db">FieldBid · Green Idea Insulation<br><span id="fbBuild" style="font-size:10px;color:#9ca3af">build v20261229-1500</span></div>
+  <div style="margin-top:auto;padding:16px 24px 32px;text-align:center;font-size:11px;color:#d1d5db">FieldBid · Green Idea Insulation<br><span id="fbBuild" style="font-size:10px;color:#9ca3af">build v20261229-1700</span></div>
 </div>
 
 <div id="field-app">
@@ -12790,6 +12790,15 @@ function _n7Mat(a){
 }
 function _n7Base(n){ return String(n||'').replace(/\s+—\s+.*$/,'').trim()||String(n||''); }
 function _n7NextName(n){ var base=_n7Base(n), ps=loadProjs(), names={}, k=2; for(var i=0;i<ps.length;i++) names[_n7Norm(ps[i].name)]=1; while(names[_n7Norm(base+' — '+k)]) k++; return base+' — '+k; }
+// "sent to another estimate" only counts while that estimate still exists (it used to stay forever,
+// so areas split off to an estimate that was later deleted were left unchecked and never sent again).
+function _n7SentLive(a){
+  if(!a||!a.sentTo) return '';
+  var ps=loadProjs(), cid=currentProj&&currentProj.id, nm=_n7Norm(a.sentTo);
+  for(var i=0;i<ps.length;i++){ var q=ps[i]; if(q.id===cid) continue;
+    if((a.sentToId&&q.id===a.sentToId)||(!a.sentToId&&_n7Norm(q.name)===nm)) return q.name||a.sentTo; }
+  return '';
+}
 function _n7Rows(){
   try{ _aidRepair(); }catch(e){}
   var L=document.getElementById('importList'); if(!L||!_importAreas||!_importAreas.length) return;
@@ -12800,11 +12809,12 @@ function _n7Rows(){
     if(toNew||idx<0){ st='+ New'; cls='new'; }
     else { var it=estItems[idx], o=parseFloat(it.sf)||0, n=parseFloat(a.sf)||0;
       if(Math.round(o)===Math.round(n)){ st='= Same'; cls='same'; } else { st='↻ Update · '+fmtN(o)+' → '+fmtN(n)+' SF · keeps $'+fmtRate(Number(it.price)||0)+'/SF'; cls='upd'; } }
-    var elsewhere=!!(a.sentTo&&(toNew||_n7Norm(a.sentTo)!==cur));
-    var def=!_n7.send?true:(toNew?(!a.sentTo&&idx<0):!elsewhere);
+    var live=_n7SentLive(a), gone=!!(a.sentTo&&!live&&_n7Norm(a.sentTo)!==cur);
+    var elsewhere=!!(live&&(toNew||_n7Norm(live)!==cur));
+    var def=!_n7.send?true:(toNew?(!live&&idx<0):!elsewhere);
     if(window._n7Touched&&window._n7Touched[i]) def=!!importSel[i];   // the user decided this one: keep it when the list is redrawn
     importSel[i]=def;
-    h+='<div class="imp-row"><button class="imp-chk'+(def?' on':'')+'" data-idx="'+i+'" id="ic'+i+'" data-act="imp">'+(def?'✓':'')+'</button><div style="flex:1;min-width:0"><div class="imp-name">'+esc(a.name)+'</div><div class="imp-meta">'+fmtN(a.sf)+' SF · '+esc(_n7Mat(a))+'</div><div class="n7-st '+cls+'">'+esc(st)+(a.sentTo?' <span class="n7-to">→ in '+esc(a.sentTo)+'</span>':'')+'</div></div></div>';
+    h+='<div class="imp-row"><button class="imp-chk'+(def?' on':'')+'" data-idx="'+i+'" id="ic'+i+'" data-act="imp">'+(def?'✓':'')+'</button><div style="flex:1;min-width:0"><div class="imp-name">'+esc(a.name)+'</div><div class="imp-meta">'+fmtN(a.sf)+' SF · '+esc(_n7Mat(a))+'</div><div class="n7-st '+cls+'">'+esc(st)+(live?' <span class="n7-to">→ in '+esc(live)+'</span>':(gone?' <span class="n7-to" style="opacity:.7">(was in '+esc(a.sentTo)+' · deleted)</span>':''))+'</div></div></div>';
   }
   L.innerHTML=h;
 }
@@ -12841,8 +12851,8 @@ var _n7DI=doImport; doImport=function(){
   var q=src.quoteInfo||{}, now=new Date();
   var nj={id:'p_'+now.getTime(), name:name, address:src.address||q.address||'', created:now.toLocaleDateString('en-US'), areas:[], estItems:[], estStatus:'none',
           quoteInfo:{client:name,address:q.address||src.address||'',phone:q.phone||'',email:q.email||''}, splitFrom:src.name||'', touchedAt:now.toISOString()};
-  for(var k=0;k<sel.length;k++){ var ar=JSON.parse(JSON.stringify(_importAreas[sel[k]])); delete ar.sentTo; nj.areas.push(ar); }
-  for(k=0;k<sel.length;k++){ if(src.areas&&src.areas[sel[k]]) src.areas[sel[k]].sentTo=name; }
+  for(var k=0;k<sel.length;k++){ var ar=JSON.parse(JSON.stringify(_importAreas[sel[k]])); delete ar.sentTo; delete ar.sentToId; nj.areas.push(ar); }
+  for(k=0;k<sel.length;k++){ if(src.areas&&src.areas[sel[k]]){ src.areas[sel[k]].sentTo=name; src.areas[sel[k]].sentToId=nj.id; } }
   ps.splice(si+1,0,nj); saveProjs(ps);
   // The new job becomes the open one; its areas are priced the usual way.
   currentProj=nj; window.currentProj=nj; estItems=[]; window.estItems=estItems;
