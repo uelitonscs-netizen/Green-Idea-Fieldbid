@@ -1681,7 +1681,7 @@ textarea.fi-ta{resize:none;min-height:44px;line-height:1.35;font-family:inherit;
 
   </div>
 
-  <div style="margin-top:auto;padding:16px 24px 32px;text-align:center;font-size:11px;color:#d1d5db">FieldBid · Green Idea Insulation<br><span id="fbBuild" style="font-size:10px;color:#9ca3af">build v20261229-1000</span></div>
+  <div style="margin-top:auto;padding:16px 24px 32px;text-align:center;font-size:11px;color:#d1d5db">FieldBid · Green Idea Insulation<br><span id="fbBuild" style="font-size:10px;color:#9ca3af">build v20261229-1200</span></div>
 </div>
 
 <div id="field-app">
@@ -12405,6 +12405,24 @@ function buildCovSettings(){
   }); })(rs[r]); }
 }
 window.buildCovSettings=buildCovSettings; try{ buildCovSettings(); }catch(e){}
+// Bottom bar + floating buttons follow the VISIBLE screen. On Android Chrome the page can stay taller than
+// what is visible (after the keyboard closes, or when the system bars change), which pushed the bottom bar
+// under the gesture bar. Lift them by that gap; never while the page is pinch-zoomed.
+(function(){
+  var vv=window.visualViewport; if(!vv) return;
+  var SEL='#nvBar,.fab,#n5Bar,#jSelBar', last=-1;
+  function fix(){
+    var gap=0; if(vv.scale<1.05){ gap=Math.round(window.innerHeight-(vv.height+vv.offsetTop)); if(gap<2||gap>220) gap=0; }
+    if(document.activeElement&&/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName)) gap=0;   // keyboard open: leave as is
+    if(gap===last) return; last=gap;
+    var els=document.querySelectorAll(SEL); for(var i=0;i<els.length;i++) els[i].style.translate=gap?('0 -'+gap+'px'):'';
+  }
+  window._vvFix=fix;
+  vv.addEventListener('resize',fix); vv.addEventListener('scroll',fix); window.addEventListener('resize',fix);
+  document.addEventListener('focusout',function(){ setTimeout(function(){ last=-1; fix(); },350); });
+  window.addEventListener('scroll',function(){ if(last!==0||window.innerHeight!==Math.round(vv.height)) fix(); },{passive:true});
+  setTimeout(fix,800);
+})();
 // Cellulose: typing the depth (inches) fills the R-value from the GreenFiber table (dense pack = wall table,
 // open blown = attic installed depth). Typing the R-value fills the depth only when the depth is empty.
 function _celRFromInch(inch,dense){
