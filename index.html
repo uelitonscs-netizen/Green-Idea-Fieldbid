@@ -1143,6 +1143,13 @@ body.cmp-wide #n5Bar{right:calc(min(42vw,520px) + 12px)!important;}
 body.cmp-narrow .fab{margin-bottom:64px;}
 .cmp-open small{display:block;font-size:11px;font-weight:600;opacity:.85;}
 .cmp-open.cmp-open2{background:transparent;color:var(--n-green-ink,#1f6b35);border:1px solid var(--n-green,#1f6b35);margin-top:8px;}
+.n8-chips{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 10px;}
+.n8-c{border:1px solid var(--n-border);background:var(--n-surface2);color:var(--n-text);border-radius:999px;padding:7px 12px;font-size:12.5px;font-weight:700;}
+.n8-c.on{background:var(--n-green);border-color:var(--n-green);color:#fff;}
+.n8-safe{margin:10px 0 4px;font-size:12px;color:var(--n-green-ink);background:var(--n-green-soft);border-radius:10px;padding:8px 10px;}
+.n8-copy,.n8-ests{margin-top:8px;padding-top:8px;border-top:1px dashed var(--n-border);font-size:12.5px;color:var(--n-muted);display:flex;flex-wrap:wrap;gap:6px;align-items:center;}
+.n8-copy b{color:var(--n-text);}
+.n8-copy button,.n8-ests button{border:none;background:var(--n-blue-soft,#eef4ff);color:var(--n-blue,#1d4ed8);border-radius:9px;padding:6px 10px;font-size:12.5px;font-weight:800;}
 #cmpOv{position:fixed;inset:0;z-index:9000;display:none;flex-direction:column;background:var(--n-bg,#f1f3ee);color:var(--n-text,#1d2a1f);}
 .cmp-bar{display:flex;align-items:center;gap:10px;padding:10px 14px;background:var(--n-surface,#fff);border-bottom:1px solid var(--n-border,#dde3da);}
 .cmp-bar button{border:1px solid var(--n-border,#dde3da);background:var(--n-surface2,#f4f6f1);color:inherit;border-radius:10px;padding:9px 13px;font-weight:800;font-size:14px;}
@@ -1700,7 +1707,7 @@ textarea.fi-ta{resize:none;min-height:44px;line-height:1.35;font-family:inherit;
 
   </div>
 
-  <div style="margin-top:auto;padding:16px 24px 32px;text-align:center;font-size:11px;color:#d1d5db">FieldBid · Green Idea Insulation<br><span id="fbBuild" style="font-size:10px;color:#9ca3af">build v20261229-1500</span></div>
+  <div style="margin-top:auto;padding:16px 24px 32px;text-align:center;font-size:11px;color:#d1d5db">FieldBid · Green Idea Insulation<br><span id="fbBuild" style="font-size:10px;color:#9ca3af">build v20261229-2000</span></div>
 </div>
 
 <div id="field-app">
@@ -9460,13 +9467,29 @@ function n2JobMenu(){
     {ic:'↺',t:'Refresh',s:'reload the app',fn:function(){ location.reload(); }}
   ]);
 }
+// Takeoff: which estimates were made from it — or, on a copy, where the original is
+function _n8TakeoffLinks(){
+  var cp=window.currentProj; if(!cp) return '';
+  var ps=loadProjs(), me=null, h=''; for(var i=0;i<ps.length;i++) if(ps[i].id===cp.id) me=ps[i]; me=me||cp;
+  if(me.copyOf){ var o=null; for(var j=0;j<ps.length;j++) if(ps[j].id===me.copyOf) o=ps[j];
+    if(o) return '<div class="n8-copy">📋 These measurements are a <b>copy</b> made for this estimate. The original takeoff is in <b>'+esc(_n8Title(o))+'</b>. <button type="button" data-n8o="'+esc(o.id)+'">Open original takeoff</button></div>'; }
+  var kids=[]; for(var k=0;k<ps.length;k++) if(ps[k].copyOf===me.id) kids.push(ps[k]);
+  if(!kids.length) return '';
+  h='<div class="n8-ests"><span>Estimates made from this takeoff:</span>';
+  var all=[me].concat(kids); for(var z=0;z<all.length;z++){ var e=all[z], n=(e.estItems||[]).length; h+='<button type="button" data-n8e="'+esc(e.id)+'">'+esc(_n8Title(e))+' · '+n+'</button>'; }
+  return h+'</div>';
+}
+document.addEventListener('click',function(e){ var b=e.target&&e.target.closest?e.target.closest('[data-n8o],[data-n8e]'):null; if(!b) return;
+  var o=b.getAttribute('data-n8o'), es=b.getAttribute('data-n8e');
+  if(o){ try{ openJobFromList(o); setTimeout(function(){ try{ nvGo('field'); var po=document.getElementById('projOverlay'); if(po&&po.classList.contains('on')) closeOv('projOverlay'); }catch(x){} },400); }catch(x){} }
+  else if(es){ try{ openJobFromList(es); setTimeout(function(){ try{ nvGo('est'); }catch(x){} },400); }catch(x){} } });
 function n2Takeoff(){
   var fa=document.getElementById('fp-areas'), list=document.getElementById('fieldAreaList'); if(!fa||!list) return;
   var A=fieldAreas||[], sf=0, ph=0, mats={}, order=[];
   for(var i=0;i<A.length;i++){ var a=A[i]; sf+=Number(a.sf)||0; ph+=(a.photos||[]).length; var lb=_n2Label(a), k=_n2Color(a.matCat)+'|'+lb; if(!mats[k]){ mats[k]=0; order.push(k); } mats[k]+=Number(a.sf)||0; }
   var sum=document.getElementById('n2Sum'); if(!sum){ sum=document.createElement('div'); sum.id='n2Sum'; fa.insertBefore(sum,fa.firstChild); }
   if(A.length){ var m=''; for(var j=0;j<order.length;j++){ var parts=order[j].split('|'); m+='<span><i style="background:'+parts[0]+'"></i>'+esc(parts[1])+' '+fmtN(Math.round(mats[order[j]]))+' SF</span>'; }
-    sum.innerHTML='<div class="l1">'+A.length+' area'+(A.length!==1?'s':'')+' · <em>'+fmtN(sf)+' SF</em>'+(ph?' · '+ph+' photo'+(ph!==1?'s':''):'')+'</div><div class="mats">'+m+'</div>'; sum.style.display='block'; }
+    sum.innerHTML='<div class="l1">'+A.length+' area'+(A.length!==1?'s':'')+' · <em>'+fmtN(sf)+' SF</em>'+(ph?' · '+ph+' photo'+(ph!==1?'s':''):'')+'</div><div class="mats">'+m+'</div>'+_n8TakeoffLinks(); sum.style.display='block'; }
   else sum.style.display='none';
   if(!A.length){
     list.innerHTML='<div class="n2-empty"><div class="ic">📐</div><b>No areas yet</b>Measure the first area of this job.<div class="eb"><button type="button" class="g" id="n2Add">+ Add area</button><button type="button" class="w" id="n2Fav">★ From a favorite</button></div></div>';
@@ -12790,6 +12813,15 @@ function _n7Mat(a){
 }
 function _n7Base(n){ return String(n||'').replace(/\s+—\s+.*$/,'').trim()||String(n||''); }
 function _n7NextName(n){ var base=_n7Base(n), ps=loadProjs(), names={}, k=2; for(var i=0;i<ps.length;i++) names[_n7Norm(ps[i].name)]=1; while(names[_n7Norm(base+' — '+k)]) k++; return base+' — '+k; }
+// "sent to another estimate" only counts while that estimate still exists (it used to stay forever,
+// so areas split off to an estimate that was later deleted were left unchecked and never sent again).
+function _n7SentLive(a){
+  if(!a||!a.sentTo) return '';
+  var ps=loadProjs(), cid=currentProj&&currentProj.id, nm=_n7Norm(a.sentTo);
+  for(var i=0;i<ps.length;i++){ var q=ps[i]; if(q.id===cid) continue;
+    if((a.sentToId&&q.id===a.sentToId)||(!a.sentToId&&_n7Norm(q.name)===nm)) return q.name||a.sentTo; }
+  return '';
+}
 function _n7Rows(){
   try{ _aidRepair(); }catch(e){}
   var L=document.getElementById('importList'); if(!L||!_importAreas||!_importAreas.length) return;
@@ -12800,27 +12832,62 @@ function _n7Rows(){
     if(toNew||idx<0){ st='+ New'; cls='new'; }
     else { var it=estItems[idx], o=parseFloat(it.sf)||0, n=parseFloat(a.sf)||0;
       if(Math.round(o)===Math.round(n)){ st='= Same'; cls='same'; } else { st='↻ Update · '+fmtN(o)+' → '+fmtN(n)+' SF · keeps $'+fmtRate(Number(it.price)||0)+'/SF'; cls='upd'; } }
-    var elsewhere=!!(a.sentTo&&(toNew||_n7Norm(a.sentTo)!==cur));
-    var def=!_n7.send?true:(toNew?(!a.sentTo&&idx<0):!elsewhere);
+    var also=_n8AlsoIn(a);
+    var def=true;   // the app never unchecks an area by itself — you decide (All / None / by material / one by one)
     if(window._n7Touched&&window._n7Touched[i]) def=!!importSel[i];   // the user decided this one: keep it when the list is redrawn
     importSel[i]=def;
-    h+='<div class="imp-row"><button class="imp-chk'+(def?' on':'')+'" data-idx="'+i+'" id="ic'+i+'" data-act="imp">'+(def?'✓':'')+'</button><div style="flex:1;min-width:0"><div class="imp-name">'+esc(a.name)+'</div><div class="imp-meta">'+fmtN(a.sf)+' SF · '+esc(_n7Mat(a))+'</div><div class="n7-st '+cls+'">'+esc(st)+(a.sentTo?' <span class="n7-to">→ in '+esc(a.sentTo)+'</span>':'')+'</div></div></div>';
+    h+='<div class="imp-row"><button class="imp-chk'+(def?' on':'')+'" data-idx="'+i+'" id="ic'+i+'" data-act="imp">'+(def?'✓':'')+'</button><div style="flex:1;min-width:0"><div class="imp-name">'+esc(a.name)+'</div><div class="imp-meta">'+fmtN(a.sf)+' SF · '+esc(_n7Mat(a))+'</div><div class="n7-st '+cls+'">'+esc(st)+(also?' <span class="n7-to">also in: '+esc(also)+'</span>':'')+'</div></div></div>';
   }
   L.innerHTML=h;
+  try{ _n8Refresh(); }catch(e){}
 }
+// ── Send to Estimator, simpler: quick pick + a button that says what will happen ──
+function _n8Title(p){ var t=(window._qTitleOf?_qTitleOf(p):'')||''; return t||p.name||'Estimate'; }
+function _n8AlsoIn(a){ if(!a||!a.aid) return ''; var ps=loadProjs(), cid=currentProj&&currentProj.id, out=[];
+  for(var i=0;i<ps.length;i++){ var q=ps[i]; if(q.id===cid) continue; var L=q.estItems||[];
+    for(var j=0;j<L.length;j++){ if(L[j]&&L[j].areaId===a.aid){ out.push(_n8Title(q)); break; } } }
+  return out.slice(0,3).join(', ')+(out.length>3?' +'+(out.length-3):''); }
+function _n8Groups(){ var g={}, order=[]; for(var i=0;i<(_importAreas||[]).length;i++){ var k=_n2Label?_n2Label(_importAreas[i]):_n7Mat(_importAreas[i]); k=String(k||'Other').trim()||'Other'; if(!g[k]){ g[k]=[]; order.push(k); } g[k].push(i); } return {g:g,order:order}; }
+function _n8Set(fn){ for(var i=0;i<(_importAreas||[]).length;i++){ importSel[i]=!!fn(i); (window._n7Touched||(window._n7Touched={}))[i]=true;
+    var el=document.getElementById('ic'+i); if(el){ el.className='imp-chk'+(importSel[i]?' on':''); el.textContent=importSel[i]?'✓':''; } } _n8Refresh(); }
+function _n8Refresh(){
+  var box=document.getElementById('n8Pick'), dest=document.getElementById('n7Dest'); if(!dest) return;
+  if(!_n7.send||!_importAreas||!_importAreas.length){ if(box) box.style.display='none'; return; }
+  if(!box){ box=document.createElement('div'); box.id='n8Pick'; dest.parentNode.insertBefore(box,dest.nextSibling);
+    box.addEventListener('click',function(e){ var b=e.target.closest('[data-n8]'); if(!b) return; var k=b.getAttribute('data-n8');
+      if(k==='all') _n8Set(function(){ return true; });
+      else if(k==='none') _n8Set(function(){ return false; });
+      else if(k==='here'){ var used={}, m={}; for(var i=0;i<_importAreas.length;i++){ var x=_n7Match(estItems,_importAreas[i],used); if(x>=0){ used[x]=1; m[i]=1; } } _n8Set(function(i){ return !!m[i]; }); }
+      else { var G=_n8Groups().g[k]||[], inG={}; for(var j=0;j<G.length;j++) inG[G[j]]=1; _n8Set(function(i){ return !!inG[i]; }); } }); }
+  var n=_importAreas.length, sel=0; for(var i=0;i<n;i++) if(importSel[i]) sel++;
+  var G=_n8Groups(), h='<div class="n7-h">Quick pick</div><div class="n8-chips"><button type="button" class="n8-c'+(sel===n?' on':'')+'" data-n8="all">☑ All '+n+'</button><button type="button" class="n8-c'+(!sel?' on':'')+'" data-n8="none">☐ None</button>';
+  if(_n7.dest!=='new'&&(estItems||[]).length){ var used={}, here=0; for(var k=0;k<n;k++){ var x=_n7Match(estItems,_importAreas[k],used); if(x>=0){ used[x]=1; here++; } } if(here) h+='<button type="button" class="n8-c" data-n8="here">Only what\'s here ('+here+')</button>'; }
+  if(G.order.length>1) for(var o=0;o<G.order.length;o++) h+='<button type="button" class="n8-c" data-n8="'+esc(G.order[o])+'">'+esc(G.order[o])+' ('+G.g[G.order[o]].length+')</button>';
+  box.innerHTML=h+'</div>'; box.style.display='block';
+  // the button says exactly what will happen
+  var cb=document.getElementById('importConfirmBtn'); if(cb){
+    if(_n7.dest==='new'){ var t=String((document.getElementById('n7Name')||{}).value||_n7.name||'').trim(); cb.textContent='Create '+(t?'"'+t+'" · ':'')+sel+' area'+(sel!==1?'s':''); }
+    else { var used2={}, up=0, ad=0; for(var z=0;z<n;z++){ var ix=_n7Match(estItems,_importAreas[z],used2); if(ix>=0) used2[ix]=1; if(!importSel[z]) continue;
+        if(ix<0) ad++; else if(Math.round(parseFloat(estItems[ix].sf)||0)!==Math.round(parseFloat(_importAreas[z].sf)||0)) up++; }
+      cb.textContent='Update · '+up+' change'+(up!==1?'s':'')+' · '+ad+' added'; } }
+  var sf=document.getElementById('n8Safe'); if(!sf){ sf=document.createElement('div'); sf.id='n8Safe'; sf.className='n8-safe'; var L=document.getElementById('importList'); if(L&&L.parentNode) L.parentNode.insertBefore(sf,L.nextSibling); }
+  if(sf) sf.textContent='🔒 Your takeoff measurements are never changed or deleted by this.';
+}
+(function(){ var _tg=togImp; togImp=function(el){ _tg(el); try{ _n8Refresh(); }catch(e){} }; })();
 function _n7DestUI(){
   var box=document.getElementById('n7Dest'), rw=document.getElementById('importReplaceWrap');
   if(!box&&rw){ box=document.createElement('div'); box.id='n7Dest'; rw.parentNode.insertBefore(box,rw);
-    box.addEventListener('click',function(e){ var b=e.target.closest('[data-n7d]'); if(!b) return; _n7.dest=b.getAttribute('data-n7d'); _n7DestUI(); _n7Rows(); if(_n7.dest==='new'){ var inp=document.getElementById('n7Name'); if(inp) setTimeout(function(){ try{ inp.focus(); inp.select(); }catch(x){} },60); } });
-    box.addEventListener('input',function(e){ if(e.target&&e.target.id==='n7Name') _n7.name=e.target.value; }); }
+    box.addEventListener('click',function(e){ var b=e.target.closest('[data-n7d]'); if(!b) return; _n7.dest=b.getAttribute('data-n7d'); window._n7Touched={}; _n7DestUI(); _n7Rows(); if(_n7.dest==='new'){ var inp=document.getElementById('n7Name'); if(inp) setTimeout(function(){ try{ inp.focus(); inp.select(); }catch(x){} },60); } });
+    box.addEventListener('input',function(e){ if(e.target&&e.target.id==='n7Name'){ _n7.name=e.target.value; try{ _n8Refresh(); }catch(x){} } }); }
   if(!box) return;
   if(!_n7.send){ box.style.display='none'; return; }
   var nm=(currentProj&&currentProj.name)||'Job', cnt=(estItems||[]).length;
-  if(!_n7.name) _n7.name=_n7NextName(nm);
+  var curT=currentProj?_n8Title(currentProj):nm;
   box.style.display='block';
-  box.innerHTML='<div class="n7-h">Send to</div><div class="n7-opts"><button type="button" class="n7-opt'+(_n7.dest==='current'?' on':'')+'" data-n7d="current"><b>'+esc(nm)+'</b><small>this estimate · '+cnt+' item'+(cnt!==1?'s':'')+'</small></button><button type="button" class="n7-opt'+(_n7.dest==='new'?' on':'')+'" data-n7d="new"><b>+ New estimate</b><small>separate job · same client</small></button></div>'+
-    (_n7.dest==='new'?'<label class="n7-lbl">Name of the new estimate</label><input id="n7Name" class="n7-name" value="'+esc(_n7.name)+'" autocomplete="off">':'');
-  if(rw) rw.style.display=(_n7.dest==='new'||!cnt)?'none':'flex';
+  box.innerHTML='<div class="n7-h">Send to</div><div class="n7-opts"><button type="button" class="n7-opt'+(_n7.dest==='new'?' on':'')+'" data-n7d="new"><b>＋ New estimate</b><small>from the checked areas</small></button><button type="button" class="n7-opt'+(_n7.dest==='current'?' on':'')+'" data-n7d="current"><b>↻ Update this one</b><small>'+esc(curT)+' · '+cnt+' item'+(cnt!==1?'s':'')+'</small></button></div>'+
+    (_n7.dest==='new'?'<label class="n7-lbl">Title (shown on the estimate) · client stays '+esc(nm)+'</label><input id="n7Name" class="n7-name" value="'+esc(_n7.name)+'" placeholder="e.g. Whole house · Attic only" autocomplete="off">':'');
+  // "Start over" (deleted every item and its price before importing) is gone: make a New estimate instead.
+  if(rw){ rw.style.display='none'; var _rc=document.getElementById('importReplaceChk'); if(_rc){ _rc.classList.remove('on'); _rc.textContent=''; } }
   var ds=document.getElementById('importDesc');
   if(ds) ds.textContent=_n7.dest==='new'?'The checked areas become a separate estimate for the same client. This job keeps all its areas.':'Items already in this estimate are updated (your price, material and notes are kept). Nothing is duplicated.';
 }
@@ -12829,20 +12896,21 @@ var _n7SP=showImportProjects; showImportProjects=function(){ _n7.send=false; var
 var _n7ST=sendTakeoffToEstimate; sendTakeoffToEstimate=function(){ _n7.send=true; _n7.dest='current'; _n7.name=''; var r=_n7ST.apply(this,arguments); try{ _n7DestUI(); }catch(e){} return r; };
 window.sendTakeoffToEstimate=sendTakeoffToEstimate;
 var _n7DI=doImport; doImport=function(){
+  if(_n7.send){ var _rc=document.getElementById('importReplaceChk'); if(_rc){ _rc.classList.remove('on'); _rc.textContent=''; } }
   if(!(_n7.send&&_n7.dest==='new')) return _n7DI.apply(this,arguments);
   var sel=[]; for(var i=0;i<_importAreas.length;i++) if(importSel[i]) sel.push(i);
   if(!sel.length){ toast('Check at least one area','err'); return; }
-  var name=String((document.getElementById('n7Name')||{}).value||_n7.name||'').trim();
-  if(!name){ toast('Give the new estimate a name','err'); return; }
+  var title=String((document.getElementById('n7Name')||{}).value||_n7.name||'').trim();
+  if(!title){ toast('Give the new estimate a title (e.g. Whole house)','err'); try{ document.getElementById('n7Name').focus(); }catch(e){} return; }
   try{ saveProjAreas(); }catch(e){}
   var ps=loadProjs(), src=null, si=-1;
   for(var j=0;j<ps.length;j++){ if(ps[j].id===_importProjId){ src=ps[j]; si=j; break; } }
   if(!src){ toast('Project not found','err'); return; }
-  var q=src.quoteInfo||{}, now=new Date();
+  var q=src.quoteInfo||{}, now=new Date(), name=String(src.name||q.client||'Job'), client=String(q.client||src.name||'').trim()||name;
   var nj={id:'p_'+now.getTime(), name:name, address:src.address||q.address||'', created:now.toLocaleDateString('en-US'), areas:[], estItems:[], estStatus:'none',
-          quoteInfo:{client:name,address:q.address||src.address||'',phone:q.phone||'',email:q.email||''}, splitFrom:src.name||'', touchedAt:now.toISOString()};
-  for(var k=0;k<sel.length;k++){ var ar=JSON.parse(JSON.stringify(_importAreas[sel[k]])); delete ar.sentTo; nj.areas.push(ar); }
-  for(k=0;k<sel.length;k++){ if(src.areas&&src.areas[sel[k]]) src.areas[sel[k]].sentTo=name; }
+          quoteInfo:{client:client,title:title,address:q.address||src.address||'',phone:q.phone||'',email:q.email||''}, splitFrom:src.name||'', copyOf:src.id, touchedAt:now.toISOString()};
+  for(var k=0;k<sel.length;k++){ var ar=JSON.parse(JSON.stringify(_importAreas[sel[k]])); delete ar.sentTo; delete ar.sentToId; nj.areas.push(ar); }
+  for(k=0;k<sel.length;k++){ if(src.areas&&src.areas[sel[k]]){ src.areas[sel[k]].sentTo=name; src.areas[sel[k]].sentToId=nj.id; } }
   ps.splice(si+1,0,nj); saveProjs(ps);
   // The new job becomes the open one; its areas are priced the usual way.
   currentProj=nj; window.currentProj=nj; estItems=[]; window.estItems=estItems;
@@ -12854,9 +12922,9 @@ var _n7DI=doImport; doImport=function(){
   var rchk=document.getElementById('importReplaceChk'); if(rchk){ rchk.classList.remove('on'); rchk.textContent=''; }
   window._impDest='current'; _n7.send=false;
   var r=_n7DI.apply(this,arguments);
-  try{ quoteInfo.client=name; currentProj.name=name; var p2=loadProjs(); for(var z=0;z<p2.length;z++){ if(p2[z].id===nj.id){ p2[z].name=name; p2[z].quoteInfo=JSON.parse(JSON.stringify(quoteInfo)); break; } } saveProjs(p2); }catch(e){}
+  try{ quoteInfo.client=client; quoteInfo.title=title; currentProj.name=name; var p2=loadProjs(); for(var z=0;z<p2.length;z++){ if(p2[z].id===nj.id){ p2[z].name=name; p2[z].quoteInfo=JSON.parse(JSON.stringify(quoteInfo)); break; } } saveProjs(p2); }catch(e){}
   try{ updateProjHeader(); }catch(e){} try{ renderEst(); renderQuote(); }catch(e){}
-  toast('📋 New estimate "'+name+'" · '+sel.length+' item'+(sel.length!==1?'s':''));
+  toast('📋 New estimate "'+title+'" · '+sel.length+' item'+(sel.length!==1?'s':''));
   return r;
 };
 function showImportProjects(){
