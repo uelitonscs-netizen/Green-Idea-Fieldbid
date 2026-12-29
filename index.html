@@ -1124,8 +1124,12 @@ body.nv-jobs #estFab{display:none!important;}
 #n5ModeHint{font-size:12px;font-weight:600;color:var(--n-blue);margin:0 0 10px;}
 #n5ModeHint button{margin-left:6px;border:1px solid var(--n-border);background:var(--n-blue-soft);color:var(--n-blue);border-radius:8px;padding:3px 9px;font-weight:800;font-size:12px;}
 .mrow-qw{flex:none;width:52px;}
-body.cmp-wide #est-app{margin-right:min(42vw,520px);}
-#cmpDock.cmp-dock-wide{position:fixed;top:0;right:0;bottom:calc(66px + env(safe-area-inset-bottom,0px));width:min(42vw,520px);box-sizing:border-box;z-index:60;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;background:#f7f5ef;border-left:3px solid var(--n-green,#1f6b35);padding:12px;color:var(--n-text,#1d2a1f);}
+body.cmp-wide #est-app{margin-right:min(44vw,520px);}
+/* the estimate beside the compare panel is phone-width: use the phone layout (one card per row) */
+body.cmp-wide #est-app .cards{display:block;}
+body.cmp-wide #est-app .page{padding:14px;max-width:none;}
+body.cmp-wide #est-app .wo-meta,body.cmp-wide #est-app .frow{grid-template-columns:1fr 1fr;}
+#cmpDock.cmp-dock-wide{position:fixed;top:0;right:0;bottom:calc(66px + env(safe-area-inset-bottom,0px));width:min(44vw,520px);box-sizing:border-box;z-index:60;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;background:#f7f5ef;border-left:3px solid var(--n-green,#1f6b35);padding:12px;color:var(--n-text,#1d2a1f);}
 #cmpDock.cmp-dock-narrow{position:fixed;inset:0;z-index:95;background:rgba(0,0,0,.35);display:none;align-items:flex-end;}
 #cmpDock .cmp-sheet{width:100%;max-height:82vh;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;background:#f7f5ef;border-radius:18px 18px 0 0;padding:14px 12px calc(14px + env(safe-area-inset-bottom,0px));box-sizing:border-box;color:var(--n-text,#1d2a1f);}
 .cmp-dhd{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:10px;font-weight:800;font-size:13px;}
@@ -1139,7 +1143,7 @@ body.cmp-wide #est-app{margin-right:min(42vw,520px);}
 body.cmp-narrow #est-app{padding-bottom:140px;}
 body.n5-bar #cmpPeek{bottom:calc(142px + env(safe-area-inset-bottom,0px));} body.cmp-narrow.n5-bar #est-app{padding-bottom:210px;}
 body.nv-hide #cmpPeek{display:none!important;}
-body.cmp-wide #n5Bar{right:calc(min(42vw,520px) + 12px)!important;}
+body.cmp-wide #n5Bar{right:calc(min(44vw,520px) + 12px)!important;}
 body.cmp-narrow .fab{margin-bottom:64px;}
 .cmp-open small{display:block;font-size:11px;font-weight:600;opacity:.85;}
 .cmp-open.cmp-open2{background:transparent;color:var(--n-green-ink,#1f6b35);border:1px solid var(--n-green,#1f6b35);margin-top:8px;}
@@ -1707,7 +1711,7 @@ textarea.fi-ta{resize:none;min-height:44px;line-height:1.35;font-family:inherit;
 
   </div>
 
-  <div style="margin-top:auto;padding:16px 24px 32px;text-align:center;font-size:11px;color:#d1d5db">FieldBid · Green Idea Insulation<br><span id="fbBuild" style="font-size:10px;color:#9ca3af">build v20261229-2000</span></div>
+  <div style="margin-top:auto;padding:16px 24px 32px;text-align:center;font-size:11px;color:#d1d5db">FieldBid · Green Idea Insulation<br><span id="fbBuild" style="font-size:10px;color:#9ca3af">build v20261229-2200</span></div>
 </div>
 
 <div id="field-app">
@@ -9048,7 +9052,7 @@ function _cmpDockRender(force){
   if(!R){ _cmpDockOff(); return; }
   if(!C||C.id===refId){ _cmpDockOff(); try{ toast('Compare closed — that job is the one open now'); }catch(e){} return; }
   var E=document.getElementById('est-app'), onEst=E&&E.style.display==='block';
-  var wide=window.innerWidth>=820;
+  var wide=window.innerWidth>=600;   // side by side on tablets and open foldables (Z Fold inner screen is ~700px wide)
   document.body.classList.toggle('cmp-wide',onEst&&wide); document.body.classList.toggle('cmp-narrow',onEst&&!wide);
   var a=_cmpData(C), r=_cmpData(R), dt=r.total-a.total, dm=(r.total-r.mat)-(a.total-a.mat), ds=r.sf-a.sf;
   function sg(n,f){ return (n>0?'+':(n<0?'−':''))+f(Math.abs(n)); }
