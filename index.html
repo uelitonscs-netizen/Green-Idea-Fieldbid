@@ -1124,6 +1124,25 @@ body.nv-jobs #estFab{display:none!important;}
 #n5ModeHint{font-size:12px;font-weight:600;color:var(--n-blue);margin:0 0 10px;}
 #n5ModeHint button{margin-left:6px;border:1px solid var(--n-border);background:var(--n-blue-soft);color:var(--n-blue);border-radius:8px;padding:3px 9px;font-weight:800;font-size:12px;}
 .mrow-qw{flex:none;width:52px;}
+body.cmp-wide #est-app{margin-right:min(42vw,520px);}
+#cmpDock.cmp-dock-wide{position:fixed;top:0;right:0;bottom:calc(66px + env(safe-area-inset-bottom,0px));width:min(42vw,520px);box-sizing:border-box;z-index:60;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;background:#f7f5ef;border-left:3px solid var(--n-green,#1f6b35);padding:12px;color:var(--n-text,#1d2a1f);}
+#cmpDock.cmp-dock-narrow{position:fixed;inset:0;z-index:95;background:rgba(0,0,0,.35);display:none;align-items:flex-end;}
+#cmpDock .cmp-sheet{width:100%;max-height:82vh;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;background:#f7f5ef;border-radius:18px 18px 0 0;padding:14px 12px calc(14px + env(safe-area-inset-bottom,0px));box-sizing:border-box;color:var(--n-text,#1d2a1f);}
+.cmp-dhd{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:10px;font-weight:800;font-size:13px;}
+.cmp-dhd button{border:1px solid var(--n-border,#dde3da);background:#fff;color:inherit;border-radius:9px;padding:7px 10px;font-weight:800;font-size:12.5px;}
+#cmpDock .cmp-dhd{position:sticky;top:-14px;z-index:3;background:#f7f5ef;margin:-14px -12px 10px;padding:12px 12px 8px;border-bottom:1px solid #e3ddcc;}
+#cmpDock.cmp-dock-wide .cmp-dhd{top:-12px;margin:-12px -12px 10px;}
+.cmp-ro{background:#e7e2d4;color:#6b5b2e;border-radius:7px;padding:3px 8px;font-size:11px;}
+.cmp-lock{font-size:12px;color:#6b5b2e;margin-top:10px;}
+#cmpPeek{position:fixed;left:10px;right:10px;bottom:calc(74px + env(safe-area-inset-bottom,0px));z-index:84;border:none;background:#14201a;color:#fff;border-radius:14px;padding:11px 12px;font-size:13.5px;display:flex;align-items:center;gap:6px;text-align:left;box-shadow:0 4px 14px rgba(0,0,0,.25);}
+#cmpPeek b{color:#7ee2a0;} #cmpPeek span{margin-left:auto;background:#2b3a31;border-radius:8px;padding:4px 9px;font-weight:800;font-size:12px;}
+body.cmp-narrow #est-app{padding-bottom:140px;}
+body.n5-bar #cmpPeek{bottom:calc(142px + env(safe-area-inset-bottom,0px));} body.cmp-narrow.n5-bar #est-app{padding-bottom:210px;}
+body.nv-hide #cmpPeek{display:none!important;}
+body.cmp-wide #n5Bar{right:calc(min(42vw,520px) + 12px)!important;}
+body.cmp-narrow .fab{margin-bottom:64px;}
+.cmp-open small{display:block;font-size:11px;font-weight:600;opacity:.85;}
+.cmp-open.cmp-open2{background:transparent;color:var(--n-green-ink,#1f6b35);border:1px solid var(--n-green,#1f6b35);margin-top:8px;}
 #cmpOv{position:fixed;inset:0;z-index:9000;display:none;flex-direction:column;background:var(--n-bg,#f1f3ee);color:var(--n-text,#1d2a1f);}
 .cmp-bar{display:flex;align-items:center;gap:10px;padding:10px 14px;background:var(--n-surface,#fff);border-bottom:1px solid var(--n-border,#dde3da);}
 .cmp-bar button{border:1px solid var(--n-border,#dde3da);background:var(--n-surface2,#f4f6f1);color:inherit;border-radius:10px;padding:9px 13px;font-weight:800;font-size:14px;}
@@ -1681,7 +1700,7 @@ textarea.fi-ta{resize:none;min-height:44px;line-height:1.35;font-family:inherit;
 
   </div>
 
-  <div style="margin-top:auto;padding:16px 24px 32px;text-align:center;font-size:11px;color:#d1d5db">FieldBid · Green Idea Insulation<br><span id="fbBuild" style="font-size:10px;color:#9ca3af">build v20261229-1200</span></div>
+  <div style="margin-top:auto;padding:16px 24px 32px;text-align:center;font-size:11px;color:#d1d5db">FieldBid · Green Idea Insulation<br><span id="fbBuild" style="font-size:10px;color:#9ca3af">build v20261229-1500</span></div>
 </div>
 
 <div id="field-app">
@@ -8988,7 +9007,8 @@ function _cmpShow(aId,bId){
        r('TOTAL',_cmpMoney(d.total),'cmp-tot')+(d.sf>0?r('Average $/SF',_cmpMoney(d.total/d.sf)):'');
     if(d.mat>0){ h+='<div class="cmp-sec">Material cost</div>'; for(var m=0;m<d.matRows.length;m++){ var mr=d.matRows[m]; if(mr.cost>0) h+=r(esc(mr.label)+' <small>'+mr.qty+' '+esc(mr.unit||'')+'</small>',_cmpMoney(mr.cost)); }
       h+=r('Total material',_cmpMoney(d.mat),'cmp-mat')+r('Left after material',_cmpMoney(d.total-d.mat)+' <small>'+(d.total>0?Math.round((d.total-d.mat)/d.total*100):0)+'%</small>'); }
-    h+='<button type="button" class="cmp-open" data-cmpo="'+p.id+'">Open Job</button></div>'; return h; }
+    h+='<button type="button" class="cmp-open" data-cmpe="'+p.id+'">✏️ Edit this side <small>other one view only</small></button>'+
+       '<button type="button" class="cmp-open cmp-open2" data-cmpo="'+p.id+'">Open Job</button></div>'; return h; }
   var dt=b.total-a.total, ds=b.sf-a.sf, dm=(b.total-b.mat)-(a.total-a.mat);
   function sg(n,f){ return (n>0?'+':(n<0?'−':''))+f(Math.abs(n)); }
   var diff='<div class="cmp-diff"><b>'+esc(B.name)+(window._qTitleOf&&_qTitleOf(B)?' · '+esc(_qTitleOf(B)):'')+'</b> vs <b>'+esc(A.name)+(window._qTitleOf&&_qTitleOf(A)?' · '+esc(_qTitleOf(A)):'')+'</b>: '+
@@ -8997,12 +9017,76 @@ function _cmpShow(aId,bId){
   ov.innerHTML='<div class="cmp-bar"><button type="button" data-cmpc="1">✕</button><div class="cmp-tl">⇆ Compare<small>view only · nothing is changed</small></div><button type="button" data-cmps="1">⇄ Swap</button></div>'+
     '<div class="cmp-body">'+diff+'<div class="cmp-grid">'+col(a)+col(b)+'</div></div>';
   ov.style.display='flex'; document.body.style.overflow='hidden';
-  ov.onclick=function(e){ var t=e.target; while(t&&t!==ov&&!(t.getAttribute&&(t.getAttribute('data-cmpc')||t.getAttribute('data-cmps')||t.getAttribute('data-cmpo')))) t=t.parentNode; if(!t||t===ov) return;
+  ov.onclick=function(e){ var t=e.target; while(t&&t!==ov&&!(t.getAttribute&&(t.getAttribute('data-cmpc')||t.getAttribute('data-cmps')||t.getAttribute('data-cmpo')||t.getAttribute('data-cmpe')))) t=t.parentNode; if(!t||t===ov) return;
     if(t.getAttribute('data-cmps')){ _cmpShow(bId,aId); return; }
+    var ed=t.getAttribute('data-cmpe'); if(ed){ _cmpClose(); _cmpDock(ed, ed===aId?bId:aId); return; }
     var o=t.getAttribute('data-cmpo'); _cmpClose(); if(o){ try{ openJobFromList(o); }catch(_e){} } };
 }
 function _cmpClose(){ var ov=document.getElementById('cmpOv'); if(ov) ov.style.display='none'; document.body.style.overflow=''; }
 window._cmpPick=_cmpPick; window._cmpShow=_cmpShow; window._cmpClose=_cmpClose;
+
+// ══ Compare while editing: ONE job is open and edited as always; the other is a VIEW-ONLY reference panel ══
+// The panel only reads the other job (loadProjs) and never writes anything.
+function _cmpLiveCur(){ var cp=window.currentProj; if(!cp) return null;
+  var L=(window._fbEI?window._fbEI():window.estItems)||[]; return {id:cp.id,name:cp.name,address:cp.address,estStatus:cp.estStatus,created:cp.created,signed:cp.signed,estItems:L,quoteInfo:window.quoteInfo||cp.quoteInfo||{}}; }
+function _cmpDock(editId,refId){
+  window._cmpRef=refId; window._cmpSheetTop=0;
+  try{ openJobFromList(editId); }catch(e){}
+  setTimeout(function(){ try{ nvGo('est'); }catch(e){} _cmpDockRender(true); },350);
+}
+function _cmpDockOff(){ window._cmpRef=null; var d=document.getElementById('cmpDock'); if(d) d.remove(); var pk=document.getElementById('cmpPeek'); if(pk) pk.remove(); document.body.classList.remove('cmp-wide','cmp-narrow'); }
+function _cmpDockRender(force){
+  var refId=window._cmpRef; if(!refId) return;
+  var R=_cmpFind(refId), C=_cmpLiveCur();
+  if(!R){ _cmpDockOff(); return; }
+  if(!C||C.id===refId){ _cmpDockOff(); try{ toast('Compare closed — that job is the one open now'); }catch(e){} return; }
+  var E=document.getElementById('est-app'), onEst=E&&E.style.display==='block';
+  var wide=window.innerWidth>=820;
+  document.body.classList.toggle('cmp-wide',onEst&&wide); document.body.classList.toggle('cmp-narrow',onEst&&!wide);
+  var a=_cmpData(C), r=_cmpData(R), dt=r.total-a.total, dm=(r.total-r.mat)-(a.total-a.mat), ds=r.sf-a.sf;
+  function sg(n,f){ return (n>0?'+':(n<0?'−':''))+f(Math.abs(n)); }
+  var ttl=function(p){ var t=(window._qTitleOf?_qTitleOf(p):'')||''; return t||p.name||''; };
+  var sig=JSON.stringify([a.total,a.sf,a.mat,r.total,r.sf,r.mat,r.lines.length,ttl(R),ttl(C),wide,onEst]);
+  if(!force&&sig===window._cmpSig) return; window._cmpSig=sig;
+  var diff='<div class="cmp-diff"><b>'+esc(ttl(R))+'</b> vs <b>'+esc(ttl(C))+'</b> (editing): <span>'+sg(dt,_cmpMoney)+'</span> · <span>'+sg(ds,function(x){ return fmtN(Math.round(x))+' SF'; })+'</span>'+((a.mat>0||r.mat>0)?' · after material <span>'+sg(dm,_cmpMoney)+'</span>':'')+'</div>';
+  var body='<div class="cmp-dhd"><span class="cmp-ro">👁 VIEW ONLY</span><span style="flex:1">⇆ comparing</span><button type="button" data-cdk="swap">⇄ Edit this one</button><button type="button" data-cdk="close">✕</button></div>'+diff+_cmpRefCol(r)+'<div style="height:18px"></div>';
+  var d=document.getElementById('cmpDock'), pk=document.getElementById('cmpPeek');
+  if(!onEst){ if(d) d.style.display='none'; if(pk) pk.style.display='none'; return; }
+  if(wide){
+    if(pk) pk.remove();
+    if(!d){ d=document.createElement('div'); d.id='cmpDock'; document.body.appendChild(d); d.onclick=_cmpDockClick; }
+    var st=d.scrollTop; d.className='cmp-dock-wide'; d.innerHTML=body; d.style.display='block'; d.scrollTop=st;
+  } else {
+    if(!pk){ pk=document.createElement('button'); pk.type='button'; pk.id='cmpPeek'; document.body.appendChild(pk); pk.onclick=function(){ _cmpSheet(true); }; }
+    pk.style.display=''; pk.innerHTML='⇆ '+esc(ttl(R))+' · '+_cmpMoney(r.total)+' · <b>'+sg(dt,_cmpMoney)+'</b><span>View ▲</span>';
+    if(!d){ d=document.createElement('div'); d.id='cmpDock'; document.body.appendChild(d); d.onclick=_cmpDockClick; d.style.display='none'; }
+    var open=d.style.display==='flex', st2=open?(d.querySelector('.cmp-sheet')||{}).scrollTop:0;
+    d.className='cmp-dock-narrow';
+    d.innerHTML='<div class="cmp-sheet">'+body.replace('<button type="button" data-cdk="close">','<button type="button" data-cdk="hide">▼ Back to editing</button><button type="button" data-cdk="close">')+'</div>';
+    if(open){ var sh=d.querySelector('.cmp-sheet'); if(sh) sh.scrollTop=st2||0; }
+  }
+}
+function _cmpRefCol(d){ var p=d.p, ST={none:'Draft',sent:'Sent',approved:'Approved',rejected:'Rejected'}, t=(window._qTitleOf?_qTitleOf(p):'')||'', h='<div class="cmp-col">';
+  function r(k,v,c){ return '<div class="cmp-r'+(c?' '+c:'')+'"><span>'+k+'</span><b>'+v+'</b></div>'; }
+  h+='<div class="cmp-nm">'+esc(p.name)+'</div>'+(t?'<div class="cmp-tt">'+esc(t)+'</div>':'')+(p.address?'<div class="cmp-ad">📍 '+esc(p.address)+'</div>':'')+'<div class="cmp-ad">'+(ST[p.estStatus||'none']||'Draft')+(p.signed?' ✍️':'')+(p.created?' · '+esc(p.created):'')+'</div>';
+  h+='<div class="cmp-sec">Items</div>';
+  for(var i=0;i<d.lines.length;i++){ var l=d.lines[i]; h+='<div class="cmp-ln"><div class="cmp-ln-n">'+esc(l.name)+'</div><div class="cmp-ln-v"><span>'+fmtN(Math.round(l.sf))+' SF · '+_cmpMoney(l.psf)+'/SF</span><b>'+_cmpMoney(l.tot)+'</b></div></div>'; }
+  h+='<div class="cmp-sec">Totals</div>'+r('Total SF',fmtN(Math.round(d.sf)))+r('Subtotal',_cmpMoney(d.sub))+(d.mk?r('Markup'+(d.mkTxt?' ('+d.mkTxt+')':''),_cmpMoney(d.mk)):'')+(d.tax?r('Tax',_cmpMoney(d.tax)):'')+(d.disc?r('Discount','−'+_cmpMoney(d.disc)):'')+r('TOTAL',_cmpMoney(d.total),'cmp-tot')+(d.sf>0?r('Average $/SF',_cmpMoney(d.total/d.sf)):'');
+  if(d.mat>0){ h+='<div class="cmp-sec">Material cost</div>'; for(var m=0;m<d.matRows.length;m++){ var mr=d.matRows[m]; if(mr.cost>0) h+=r(esc(mr.label)+' <small>'+mr.qty+' '+esc(mr.unit||'')+'</small>',_cmpMoney(mr.cost)); }
+    h+=r('Total material',_cmpMoney(d.mat),'cmp-mat')+r('Left after material',_cmpMoney(d.total-d.mat)+' <small>'+(d.total>0?Math.round((d.total-d.mat)/d.total*100):0)+'%</small>'); }
+  return h+'<div class="cmp-lock">🔒 view only — nothing here is saved</div></div>'; }
+function _cmpSheet(on){ var d=document.getElementById('cmpDock'); if(!d) return; var sh=d.querySelector('.cmp-sheet');
+  if(on){ d.style.display='flex'; if(sh) sh.scrollTop=window._cmpSheetTop||0; } else { if(sh) window._cmpSheetTop=sh.scrollTop; d.style.display='none'; } }
+function _cmpDockClick(e){ var t=e.target; if(t&&t.id==='cmpDock'&&t.className==='cmp-dock-narrow'){ _cmpSheet(false); return; }
+  while(t&&t.id!=='cmpDock'&&!(t.getAttribute&&t.getAttribute('data-cdk'))) t=t.parentNode; if(!t||t.id==='cmpDock') return;
+  var k=t.getAttribute('data-cdk');
+  if(k==='close') _cmpDockOff();
+  else if(k==='hide') _cmpSheet(false);
+  else if(k==='swap'){ var C=window.currentProj, ref=window._cmpRef; if(C&&ref){ _cmpSheet(false); _cmpDock(ref,C.id); } } }
+setInterval(function(){ if(window._cmpRef){ try{ _cmpDockRender(false); }catch(e){} } },1200);
+window.addEventListener('resize',function(){ if(window._cmpRef){ try{ _cmpDockRender(true); }catch(e){} } });
+window._cmpDock=_cmpDock; window._cmpDockOff=_cmpDockOff; window._cmpDockRender=_cmpDockRender;
+
 
 // ══ Email together: several estimates of the same client in ONE email / ONE PDF (no combined total) ══
 var _etCache={t:0,list:[]};
@@ -12410,7 +12494,7 @@ window.buildCovSettings=buildCovSettings; try{ buildCovSettings(); }catch(e){}
 // under the gesture bar. Lift them by that gap; never while the page is pinch-zoomed.
 (function(){
   var vv=window.visualViewport; if(!vv) return;
-  var SEL='#nvBar,.fab,#n5Bar,#jSelBar', last=-1;
+  var SEL='#nvBar,.fab,#n5Bar,#jSelBar,#cmpPeek', last=-1;
   function fix(){
     var gap=0; if(vv.scale<1.05){ gap=Math.round(window.innerHeight-(vv.height+vv.offsetTop)); if(gap<2||gap>220) gap=0; }
     if(document.activeElement&&/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName)) gap=0;   // keyboard open: leave as is
