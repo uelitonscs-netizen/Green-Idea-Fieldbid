@@ -1713,7 +1713,7 @@ textarea.fi-ta{resize:none;min-height:44px;line-height:1.35;font-family:inherit;
 
   </div>
 
-  <div style="margin-top:auto;padding:16px 24px 32px;text-align:center;font-size:11px;color:#d1d5db">FieldBid · Green Idea Insulation<br><span id="fbBuild" style="font-size:10px;color:#9ca3af">build v20261230-1200</span></div>
+  <div style="margin-top:auto;padding:16px 24px 32px;text-align:center;font-size:11px;color:#d1d5db">FieldBid · Green Idea Insulation<br><span id="fbBuild" style="font-size:10px;color:#9ca3af">build v20261231-1000</span></div>
 </div>
 
 <div id="field-app">
@@ -3785,12 +3785,15 @@ function _stHtml(){
 function _stSame(a,b){ if(!Array.isArray(a)||!Array.isArray(b)||a.length!==b.length) return false; for(var i=0;i<a.length;i++) if(String(a[i])!==String(b[i])) return false; return true; }
 function _stSameMap(a,b){ var ka=Object.keys(a||{}), kb=Object.keys(b||{}); if(ka.length!==kb.length) return false; for(var i=0;i<ka.length;i++) if(!_stSame(a[ka[i]],(b||{})[ka[i]])) return false; return true; }
 function _stProg(t){ try{ var f=document.getElementById('stFree'); if(f){ f.disabled=true; f.innerHTML='⏳ Checking photos… '+t+'<small>each photo is checked in the cloud and in the large storage</small>'; } }catch(e){} }
-function fbFreeUpSpace(onDone){
-  var K=_stPick(), cand=K.list; if(!cand.length){ toast('Nothing to free up'); return; }
-  if(typeof db==='undefined'||!db||!firebase.auth().currentUser){ toast('Sign in and connect to the internet first','err'); return; }
-  appConfirm('Move the photos of '+cand.length+' job'+(cand.length!==1?'s':'')+' ('+K.ph+' photos, frees ≈ '+_stFmt(K.free)+') out of the 5 MB list?\n\nThey are kept in the large storage of this phone AND in the cloud — each photo is checked in both first. A job only changes if ALL its photos are in both places. They come back when you open the job, even offline.',function(){
+// auto=true: the very same steps and checks, started by the app itself (no question, no pop-ups) — see _stAuto below.
+function fbFreeUpSpace(onDone,auto){
+  var K=_stPick(), cand=K.list; if(!cand.length){ if(!auto) toast('Nothing to free up'); if(onDone) onDone(); return; }
+  if(typeof db==='undefined'||!db||!firebase.auth().currentUser){ if(!auto) toast('Sign in and connect to the internet first','err'); if(onDone) onDone(); return; }
+  var _say=function(m){ if(!auto) alert(m); }, _tst=function(m){ if(!auto) toast(m); }, _prog=function(t){ if(!auto) _stProg(t); };
+  var _msg=('Move the photos of '+cand.length+' job'+(cand.length!==1?'s':'')+' ('+K.ph+' photos, frees ≈ '+_stFmt(K.free)+') out of the 5 MB list?\n\nThey are kept in the large storage of this phone AND in the cloud — each photo is checked in both first. A job only changes if ALL its photos are in both places. They come back when you open the job, even offline.');
+  var _run=function(){
     var col=db.collection(_PH_COL), ok=[], skip=[], saved={}, chain=Promise.resolve();
-    toast('📦 Checking photos… (0 of '+cand.length+')'); _stProg('0 of '+cand.length);
+    _tst('📦 Checking photos… (0 of '+cand.length+')'); _prog('0 of '+cand.length);
     for(var k=0;k<cand.length;k++){ (function(c,ix){ chain=chain.then(function(){
       return _cloudPhotoMap(col,c.id).then(function(cloud){
         var P=JSON.parse(localStorage.getItem('fb6_projs')||'[]'), p=null; for(var a=0;a<P.length;a++) if(P[a].id===c.id){ p=P[a]; break; }
@@ -3798,25 +3801,49 @@ function fbFreeUpSpace(onDone){
         var m=_photoMapForProj(p), all=true; for(var key in m){ if(!_stSame(m[key],cloud[key])){ all=false; break; } }
         if(!all){ skip.push(c.name); try{ var sg=_loadPhSigs(); delete sg[c.id]; _savePhSigs(sg); }catch(x){} return; }   // not all in the cloud → send this job's photos again
         return new Promise(function(res){ _arPut(c.id,m,function(good){ if(good){ ok.push(c.id); saved[c.id]=m; } else skip.push(c.name+' (large storage)'); res(); }); });
-      },function(){ skip.push(c.name); }).then(function(){ toast('📦 Checking photos… ('+(ix+1)+' of '+cand.length+')'); _stProg((ix+1)+' of '+cand.length); });
+      },function(){ skip.push(c.name); }).then(function(){ _tst('📦 Checking photos… ('+(ix+1)+' of '+cand.length+')'); _prog((ix+1)+' of '+cand.length); });
     }); })(cand[k],k); }
     chain.then(function(){
       if(skip.length){ try{ if(window.schedulePhotoBackup) window.schedulePhotoBackup(); }catch(x){} }
-      if(!ok.length){ alert('Nothing was changed: the photos of these jobs are not all in the cloud and in the large storage yet. They are being sent now — try again in a few minutes.'); if(onDone) onDone(); return; }
+      if(!ok.length){ _say('Nothing was changed: the photos of these jobs are not all in the cloud and in the large storage yet. They are being sent now — try again in a few minutes.'); if(onDone) onDone(); return; }
       var P=JSON.parse(localStorage.getItem('fb6_projs')||'[]'), freed=0, n=0, done=0;
       for(var a=0;a<P.length;a++){ var id=P[a].id; if(ok.indexOf(id)<0) continue;
         if(!_stSameMap(_photoMapForProj(P[a]),saved[id])){ skip.push((P[a].name||'')+' (changed meanwhile)'); continue; }   // photos added while checking: leave the job as it is
         var L=[P[a].areas,P[a].estItems];
         for(var b=0;b<L.length;b++){ var arr=L[b]||[]; for(var d=0;d<arr.length;d++){ var o=arr[d]; if(o&&Array.isArray(o.photos)&&o.photos.length){ for(var e=0;e<o.photos.length;e++) freed+=String(o.photos[e]).length; o._phN=o.photos.length; n+=o.photos.length; o.photos=[]; } } }
         P[a].photosCloudOnly=true; P[a].photosInCabinet=true; done++; }
-      if(!done){ alert('Nothing was changed: '+skip.join(', ')); if(onDone) onDone(); return; }
+      if(!done){ _say('Nothing was changed: '+skip.join(', ')); if(onDone) onDone(); return; }
       localStorage.setItem('fb6_projs',JSON.stringify(P)); try{ save(); }catch(e){}
       try{ if(window.__phPool&&window.__phPool.on()) window.__phPool.gc(); }catch(e){} window._stPctCache=null;
-      alert('✓ '+n+' photos of '+done+' job'+(done!==1?'s':'')+' are now kept in the large storage of this phone and in the cloud. They come back when you open the job.'+(skip.length?'\n\nNot changed (try again later): '+skip.join(', '):''));
+      if(auto){ try{ toast('📦 Phone storage freed · photos of '+done+' old job'+(done!==1?'s':'')+' kept in the large storage + cloud'); }catch(x){} try{ localStorage.setItem('fb6_autoFreeLast',JSON.stringify({at:new Date().toISOString(),jobs:done,photos:n})); }catch(x){} try{ if(window.renderNHome) renderNHome(); }catch(x){} }
+      _say('✓ '+n+' photos of '+done+' job'+(done!==1?'s':'')+' are now kept in the large storage of this phone and in the cloud. They come back when you open the job.'+(skip.length?'\n\nNot changed (try again later): '+skip.join(', '):''));
       if(onDone) onDone();
     });
-  },{confirmLabel:'📦 Free up space'});
+  };
+  if(auto) _run(); else appConfirm(_msg,_run,{confirmLabel:'📦 Free up space'});
 }
+// ══ Free up space by itself: from 75 % full, the app runs the same Free up space (same checks photo by photo, same
+// rules: least used jobs first, never the open job, never a job opened in the last 3 days). Only when it is safe:
+// signed in, online, the app on screen and nothing open (no sheet, no editing), at most once every 6 hours,
+// and never two at a time. If anything is not in both places, that job is simply left as it is.
+var _stAutoBusy=false;
+function _stAuto(){
+  try{
+    if(_stAutoBusy) return; if(document.visibilityState!=='visible') return; if(navigator.onLine===false) return;
+    if(typeof db==='undefined'||!db||!window.firebase||!firebase.auth().currentUser) return;
+    if(document.querySelector('.overlay.on')) return;                               // the user is in a sheet / editing
+    var ae=document.activeElement; if(ae&&/^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName)) return;
+    var S=_stStats(); if(S.pct<75) return;
+    var last=0; try{ last=Date.parse(localStorage.getItem('fb6_autoFreeAt')||'')||0; }catch(e){}
+    if(Date.now()-last<6*3600000) return;
+    if(!_stPick().list.length) return;
+    _stAutoBusy=true; try{ localStorage.setItem('fb6_autoFreeAt',new Date().toISOString()); }catch(e){}
+    fbFreeUpSpace(function(){ _stAutoBusy=false; },true);
+    setTimeout(function(){ _stAutoBusy=false; },10*60000);                          // safety: never stuck
+  }catch(e){ _stAutoBusy=false; }
+}
+window._stAuto=_stAuto;
+setTimeout(function(){ _stAuto(); setInterval(_stAuto,10*60000); },90000);          // first check 1.5 min after opening, then every 10 min
 window.fbFreeUpSpace=fbFreeUpSpace;
 // Opening a job whose photos are kept off the list puts them back: from this phone's large storage first, then the cloud.
 function _phAllBack(pid,map){ var P=[]; try{ P=JSON.parse(localStorage.getItem('fb6_projs')||'[]'); }catch(e){ return false; } var p=null; for(var i=0;i<P.length;i++) if(P[i].id===pid){ p=P[i]; break; } if(!p) return false;
